@@ -1,0 +1,16 @@
+# QPrep
+
+Product spec and research: `docs/BUILD_PLAN.md`. Where the build differs from it: `docs/DECISIONS.md`. Setup: `README.md`.
+
+Stack: Next.js 16 (App Router, Cache Components off), TypeScript, Tailwind v4, Prisma + SQLite, ts-fsrs.
+This Next.js version differs from older ones: check `node_modules/next/dist/docs/` before using an unfamiliar API.
+
+Conventions:
+- Learning logic (mastery, spacing, planning, notification policy, gamification) lives in `src/server/engine/` as pure, tested functions with no I/O. Tunables are in `engine/config.ts`.
+- Services in `src/server/services/` load data, call the engine and save. Use `nowFor(user)` / `todayFor(user)` from `src/server/clock.ts`, never `new Date()`, so the time machine keeps working.
+- All LLM calls go through `src/server/llm/gateway.ts` (Zod-validated JSON, budget cap). Every prompt in `llm/prompts.ts` has a `mock`, so `LLM_PROVIDER=mock` keeps the whole app working.
+- **Never call a real LLM API while building or testing.** Use `LLM_PROVIDER=mock`, even if `LLM_API_KEY` is set. The owner has a small prepaid DeepSeek budget and runs `npm run smoke:llm` themselves. Never write an API key into any committed file.
+- Every page and action must check ownership with `requireTopic()` / `requireUser()`.
+- Record design decisions in `docs/DECISIONS.md`.
+
+Checks: `npm run typecheck && npm run lint && npm test && npm run simulate && npm run test:e2e`

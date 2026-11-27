@@ -1,0 +1,433 @@
+// QPrep data model (SQLite). JSON is stored in String columns (suffix "Json").
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  name            String
+  passwordHash    String
+  timezone        String   @default("UTC")
+  timeOffsetMin   Int      @default(0) // dev time travel
+  // settings
+  quietStartMin   Int      @default(1320)
+  quietEndMin     Int      @default(480)
+  maxNotifsPerDay Int      @default(3)
+  pushEnabled     Boolean  @default(true)
+  soundsEnabled   Boolean  @default(true)
+  // stats
+  xp              Int      @default(0)
+  currentStreak   Int      @default(0)
+  longestStreak   Int      @default(0)
+  streakFreezes   Int      @default(0)
+  lastActiveDate  String?
+  lastRolloverDate String?
+  freezeUsedDatesJson String @default("[]")
+  createdAt       DateTime @default(now())
+  sessions        Session[]
+  topics          Topic[]
+  notifications   Notification[]
+  pushSubs        PushSubscription[]
+  xpEvents        XpEvent[]
+  badges          UserBadge[]
+  quests          DailyQuest[]
+  days            DayActivity[]
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+}
+
+model Topic {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title            String
+  goal             String
+  focusAreasJson   String   @default("[]")
+  sourceMode       String   @default("STRICT_BOOK") // STRICT_BOOK | OPEN
+  sourceName       String?
+  tutorStyle       String   @default("AUTO") // AUTO | SOCRATIC | WORKED_EXAMPLE
+  detectedStyle    String   @default("MIXED")
+  startDate        String   // YYYY-MM-DD local
+  deadline         String?  // YYYY-MM-DD local
+  status           String   @default("INGESTING")
+  // INGESTING | FAILED | READY_FOR_DIAGNOSTIC | DIAGNOSING | AWAITING_CONFIRMATION | ACTIVE | PAUSED | COMPLETED
+  ingestStage      String   @default("QUEUED")
+  ingestProgress   Int      @default(0)
+  ingestError      String?
+  ingestCountsJson String   @default("{}")
+  paceFactor       Float    @default(1)
+  ability          Float    @default(0)
+  scope            String   @default("FULL") // FULL | CORE
+  color            String   @default("violet")
+  emoji            String   @default("📘")
+  availabilityJson String   @default("[30,30,30,30,30,30,30]") // minutes Sun..Sat
+  blackoutsJson    String   @default("{}") // date -> minutes
+  preferredStartMin Int     @default(1080)
+  welcome          String?
+  projectedCompletion String?
+  feasibility      String?
+  planDiffJson     String?
+  planVersion      Int      @default(0)
+  completedAt      DateTime?
+  createdAt        DateTime @default(now())
+  chunks           Chunk[]
+  milestones       Milestone[]
+  concepts         Concept[]
+  questions        Question[]
+  tasks            PlanTask[]
+  diagnostics      Diagnostic[]
+  runs             QuizRun[]
+  studySessions    StudySession[]
+  tutorSessions    TutorSession[]
+  notes            Note[]
+  snapshots        ProgressSnapshot[]
+}
+
+model Chunk {
+  id        String @id @default(cuid())
+  topicId   String
+  topic     Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  ordinal   Int
+  chapter   String
+  section   String?
+  pageStart Int?
+  pageEnd   Int?
+  text      String
+
+  @@index([topicId, ordinal])
+}
+
+model Milestone {
+  id          String    @id @default(cuid())
+  topicId     String
+  topic       Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  ordinal     Int
+  title       String
+  objective   String
+  hook        String    @default("")
+  bossStatus  String    @default("LOCKED") // LOCKED | READY | PASSED
+  bossBest    Float?
+  bossPassedAt DateTime?
+  concepts    Concept[]
+}
+
+model Concept {
+  id            String    @id @default(cuid())
+  topicId       String
+  topic         Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  milestoneId   String
+  milestone     Milestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  key           String
+  name          String
+  summary       String
+  kind          String    @default("DECLARATIVE") // DECLARATIVE | PROCEDURAL | REASONING
+  difficulty    Int       @default(2)
+  estMinutes    Int       @default(15)
+  isCore        Boolean   @default(true)
+  isFocus       Boolean   @default(false)
+  ordinal       Int
+  chunkIdsJson  String    @default("[]")
+  prereqIdsJson String    @default("[]")
+  commonMisconceptionsJson String @default("[]")
+  studyGuide    String?
+  // learner state (a topic belongs to exactly one user)
+  status        String    @default("LOCKED") // LOCKED | AVAILABLE | LEARNING | REVIEWING | MASTERED
+  pKnown        Float     @default(0.3)
+  diagnosed     String? // KNOWN | GAP | MISCONCEPTION | UNPROBED
+  misconceptionsJson String @default("[]")
+  fadingLevel   Int       @default(0)
+  remainingFraction Float @default(1)
+  learnedAt     DateTime?
+  masteredAt    DateTime?
+  againStreak   Int       @default(0)
+  // FSRS card
+  due           DateTime?
+  stability     Float?
+  fsrsDifficulty Float?
+  scheduledDays Int?
+  reps          Int       @default(0)
+  lapses        Int       @default(0)
+  fsrsState     Int       @default(0)
+  learningSteps Int       @default(0)
+  lastReview    DateTime?
+  questions     Question[]
+
+  @@unique([topicId, key])
+  @@index([topicId])
+}
+
+model Question {
+  id              String   @id @default(cuid())
+  topicId         String
+  topic           Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  conceptId       String
+  concept         Concept  @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+  difficulty      Int      @default(2) // 1..3
+  stem            String
+  optionsJson     String // [{id,text,misconception?}]
+  correctOptionId String
+  explanation     String
+  pages           String?
+  timesShown      Int      @default(0)
+  timesCorrect    Int      @default(0)
+  lastShownAt     DateTime?
+  retired         Boolean  @default(false)
+
+  @@index([conceptId])
+}
+
+model Attempt {
+  id         String   @id @default(cuid())
+  userId     String
+  topicId    String
+  conceptId  String
+  questionId String
+  context    String // DIAGNOSTIC | POST_LEARN | REVIEW | BOSS | TUTOR
+  contextId  String?
+  selectedOptionId String?
+  idk        Boolean  @default(false)
+  confidence Int?
+  correct    Boolean
+  errorType  String?
+  latencyMs  Int      @default(0)
+  createdAt  DateTime
+
+  @@index([topicId, createdAt])
+  @@index([conceptId])
+}
+
+model ReviewLog {
+  id            String   @id @default(cuid())
+  topicId       String
+  conceptId     String
+  rating        Int
+  stability     Float
+  scheduledDays Int
+  reviewedAt    DateTime
+
+  @@index([topicId])
+}
+
+model Diagnostic {
+  id                String   @id @default(cuid())
+  topicId           String
+  topic             Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  status            String   @default("IN_PROGRESS")
+  askedCount        Int      @default(0)
+  stateJson         String
+  currentQuestionId String?
+  currentConceptId  String?
+  reportJson        String?
+  startedAt         DateTime
+  completedAt       DateTime?
+}
+
+model PlanTask {
+  id          String   @id @default(cuid())
+  topicId     String
+  topic       Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  date        String
+  ordinal     Int
+  type        String // LEARN | REVIEW | RELEARN | MILESTONE_TEST
+  conceptIdsJson String
+  milestoneId String?
+  estMinutes  Int
+  partLabel   String?
+  fraction    Float    @default(1) // portion of the concept this task covers
+  status      String   @default("PENDING") // PENDING | IN_PROGRESS | DONE | MISSED
+  completedAt DateTime?
+
+  @@index([topicId, date])
+}
+
+model StudySession {
+  id              String   @id @default(cuid())
+  topicId         String
+  topic           Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  taskId          String?
+  conceptId       String
+  mode            String   @default("BOOK")
+  status          String   @default("STUDYING") // STUDYING | REPORTED | DONE
+  startedAt       DateTime
+  endedAt         DateTime?
+  reportedMinutes Int?
+  coveragePct     Int?
+  difficulty      Int?
+  confidence      Int?
+  notes           String?
+  quizScore       Float?
+  feedbackMsg     String?
+}
+
+model QuizRun {
+  id          String   @id @default(cuid())
+  topicId     String
+  topic       Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  kind        String // POST_LEARN | REVIEW | BOSS
+  taskId      String?
+  sessionId   String?
+  milestoneId String?
+  stateJson   String
+  status      String   @default("ACTIVE") // ACTIVE | DONE
+  resultJson  String?
+  createdAt   DateTime
+  completedAt DateTime?
+}
+
+model TutorSession {
+  id          String   @id @default(cuid())
+  topicId     String
+  topic       Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  conceptId   String
+  taskId      String?
+  style       String
+  fadingLevel Int      @default(0)
+  hintsUsed   Int      @default(0)
+  hintLevel   Int      @default(0)
+  messagesJson String  @default("[]")
+  mockStateJson String @default("{}")
+  summary     String?
+  assessmentJson String?
+  status      String   @default("ACTIVE")
+  createdAt   DateTime
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  topicId   String
+  topic     Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  conceptId String?
+  kind      String // USER_NOTE | SESSION_NOTE | TUTOR_SUMMARY
+  title     String
+  body      String
+  createdAt DateTime
+}
+
+model ProgressSnapshot {
+  topicId   String
+  topic     Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  date      String
+  progress  Float
+  mastered  Int
+  reviewing Int
+  learning  Int
+
+  @@id([topicId, date])
+}
+
+model Notification {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId      String?
+  type         String
+  title        String
+  body         String
+  url          String
+  slot         Int?
+  dedupeKey    String   @unique
+  sentAt       DateTime
+  readAt       DateTime?
+  actedAt      DateTime?
+  resolved     Boolean  @default(false) // acted/ignored outcome recorded
+
+  @@index([userId, sentAt])
+}
+
+model PushSubscription {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint String @unique
+  p256dh   String
+  auth     String
+}
+
+model SendTimeStat {
+  userId String
+  slot   Int
+  alpha  Float  @default(1)
+  beta   Float  @default(1)
+
+  @@id([userId, slot])
+}
+
+model XpEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId   String?
+  amount    Int
+  reason    String
+  createdAt DateTime
+
+  @@index([userId, createdAt])
+}
+
+model UserBadge {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeKey  String
+  awardedAt DateTime
+
+  @@id([userId, badgeKey])
+}
+
+model DailyQuest {
+  id       String  @id @default(cuid())
+  userId   String
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date     String
+  key      String
+  label    String
+  target   Int
+  progress Int     @default(0)
+  xpReward Int
+  done     Boolean @default(false)
+
+  @@unique([userId, date, key])
+}
+
+model DayActivity {
+  userId    String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  minutes   Int    @default(0)
+  tasksDone Int    @default(0)
+  reviews   Int    @default(0)
+  correct   Int    @default(0)
+  answered  Int    @default(0)
+  xp        Int    @default(0)
+
+  @@id([userId, date])
+}
+
+model LlmCall {
+  id           String   @id @default(cuid())
+  topicId      String?
+  purpose      String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  costUsd      Float
+  latencyMs    Int
+  ok           Boolean
+  error        String?
+  createdAt    DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}

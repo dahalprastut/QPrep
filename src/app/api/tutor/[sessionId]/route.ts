@@ -1,7 +1,7 @@
 import { getUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { tutorTurn } from "@/server/services/tutor";
-import { LlmUnavailable } from "@/server/llm/gateway";
+import { LlmUnavailable, LlmCreditsExhausted } from "@/server/llm/gateway";
 
 export async function POST(req: Request, ctx: { params: Promise<{ sessionId: string }> }) {
   const user = await getUser();
@@ -20,7 +20,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ sessionId: str
         for await (const piece of tutorTurn(session.topic, user, sessionId, body)) controller.enqueue(enc.encode(piece));
       } catch (e) {
         console.error("[tutor]", e);
-        controller.enqueue(enc.encode(`\n\n_${e instanceof LlmUnavailable ? `The AI tutor is unavailable right now (${e.message})` : "Something went wrong. Please try again."}_`));
+        controller.enqueue(enc.encode(`\n\n_${e instanceof LlmCreditsExhausted ? e.message : e instanceof LlmUnavailable ? `The AI tutor is unavailable right now (${e.message})` : "Something went wrong. Please try again."}_`));
       }
       controller.close();
     },

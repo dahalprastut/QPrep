@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X, Swords, Droplets } from "lucide-react";
-import { answerRunAction, getRunAction } from "@/app/actions";
-import type { RunView, RunResult } from "@/server/services/learn";
+import { answerRunAction, getRunAction, answerRecallAction } from "@/app/actions";
+import type { RunView, RunResult, RecallFeedback } from "@/server/services/learn";
+import { RecallCard } from "./recall-card";
 import { BADGES } from "@/server/engine/gamification";
 import { QuizCard, type AnswerPayload, type Feedback } from "./quiz-card";
 import { Bar } from "./ui";
@@ -19,6 +20,7 @@ export function Runner({ topicId, topicTitle, initial, sounds, today }: { topicI
   const [loading, setLoading] = useState(false);
   const [seq, setSeq] = useState(0);
   const finishedRef = useRef(false);
+  const [recallFb, setRecallFb] = useState<RecallFeedback | null>(null);
   const router = useRouter();
 
   async function onAnswer(a: AnswerPayload): Promise<Feedback | null> {
@@ -33,6 +35,7 @@ export function Runner({ topicId, topicTitle, initial, sounds, today }: { topicI
   }
   async function refresh() {
     setLoading(true);
+    setRecallFb(null);
     setSeq((n) => n + 1);
     const v = await getRunAction(topicId, view.id);
     if (v) {
@@ -71,13 +74,39 @@ export function Runner({ topicId, topicTitle, initial, sounds, today }: { topicI
           </div>
         </div>
       )}
-      {view.question && !loading ? (
-        <QuizCard key={`${view.question.id}-${seq}`} question={view.question} sounds={sounds} onAnswer={onAnswer} onNext={refresh} chipLabel={view.kind === "POST_LEARN" ? "Lock it in" : undefined} />
+      {recallFb ? (
+        <div className={`card anim-pop p-5 sm:p-7 ${recallFb.passed ? "" : ""}`} role="status" aria-live="polite">
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-lg font-extrabold ${recallFb.passed ? "text-success" : "text-danger"}`}>{recallFb.passed ? (recallFb.rating >= 3 ? "Recalled from memory" : "Hard-won recall") : "Not yet"}</p>
+            {recallFb.xp > 0 && <span className="chip bg-gold-soft text-gold">+{recallFb.xp} XP</span>}
+          </div>
+          <p className="mt-1 text-[0.95rem]">{recallFb.itemNote}</p>
+          <p className="mt-1 text-sm text-muted">{recallFb.passed ? "Explaining it without help is the strongest kind of review." : "You have just seen the points you missed, which is the feedback that fixes them."}</p>
+          <button type="button" className="btn btn-primary mt-4 w-full" onClick={refresh}>Continue</button>
+        </div>
+      ) : view.recall && !loading ? (
+        <RecallCard
+          key={`recall-${view.recall.conceptId}-${seq}`}
+          topicId={topicId}
+          conceptId={view.recall.conceptId}
+          conceptName={view.recall.name}
+          kicker="Deep review · from memory"
+          continueLabel="Save this recall"
+          onSubmit={async (r) => {
+            const res = await answerRecallAction(topicId, view.id, { conceptId: view.recall!.conceptId, ...r });
+            if (!res) return refresh();
+            setProgress(res.progress);
+            finishedRef.current = res.finished;
+            setRecallFb(res);
+          }}
+        />
+      ) : view.question && !loading ? (
+        <QuizCard key={`${view.question.id}-${seq}`} question={view.question} sounds={sounds} onAnswer={onAnswer} onNext={refresh} chipLabel={view.kind === "POST_LEARN" ? "Lock it in" : undefined} recallFirst />
       ) : (
         <div className="card p-10 text-center text-muted">{finishedRef.current ? "Adding up your rewards…" : "Loading…"}</div>
       )}
       <p className="mt-3 text-center text-xs text-muted">
-        {view.kind === "POST_LEARN" ? "Three correct answers plant this concept in your garden." : view.kind === "REVIEW" ? "One correct recall per plant. Miss one and it simply comes back for another go." : `Score 70% to win. ${topicTitle}`} · Keys: 1–4, Enter, I
+        {view.kind === "POST_LEARN" ? "Three correct answers plant this concept in your garden." : view.kind === "REVIEW" ? "One correct recall per plant. Miss one and it simply comes back for another go." : `Score 70% to win. ${topicTitle}`} · Keys: Enter to show choices, 1–4, I
       </p>
     </div>
   );
@@ -136,6 +165,7 @@ function Reward({ topicId, result: r, sounds, today }: { topicId: string; result
         </div>
         <Bar pct={bar} className="mt-4" height={12} color={r.progressAfter >= 100 ? "var(--success)" : "var(--primary)"} />
         <Markdown className="mx-auto mt-4 max-w-md text-[0.97rem]">{r.message}</Markdown>
+        {r.kind === "POST_LEARN" && r.passed && <p className="mx-auto mt-3 max-w-md rounded-xl bg-primary-soft px-3 py-2 text-sm"><b>🌙 Sleep on it.</b> Your first recall is tomorrow. Memory fades fastest in the first day, so that short review is the one that counts most.</p>}
         {r.levelAfter > r.levelBefore && <p className="anim-pop mt-3 rounded-xl bg-gold-soft px-3 py-2 font-extrabold text-gold">⭐ Level up! You reached level {r.levelAfter}</p>}
         {r.earnedFreeze && <p className="mt-2 rounded-xl bg-accent-soft px-3 py-2 text-sm font-bold text-accent">❄️ You earned a streak freeze — it protects your streak if you miss a day.</p>}
         {r.comeback && <p className="mt-2 rounded-xl bg-accent-soft px-3 py-2 text-sm font-bold text-accent">🪃 Welcome back! +25 bonus XP for returning.</p>}

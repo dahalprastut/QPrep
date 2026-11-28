@@ -11,10 +11,30 @@ const shots = path.join(process.cwd(), "test-results", "shots");
 let n = 0;
 const shot = (page: Page, name: string, project: string) => page.screenshot({ path: path.join(shots, project, `${String(++n).padStart(2, "0")}-${name}.png`), fullPage: true });
 
+const EXPLANATION = "The overlap gets subtracted so it is not counted twice.";
+
+/** "Explain it from memory": write the explanation, check it against the key points, tick the first one. */
+async function explain(page: Page, cont: RegExp) {
+  await expect(page.getByRole("heading", { name: /^Explain .+ from memory$/ })).toBeVisible();
+  await page.getByLabel("Your explanation from memory").fill(EXPLANATION);
+  await page.getByRole("button", { name: "Check my explanation" }).click();
+  await expect(page.getByRole("heading", { name: /of \d key points/ })).toBeVisible();
+  const first = page.locator("li button[aria-pressed]").first();
+  await first.click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: cont }).click();
+}
+
 /** Answer the question on screen. `right` chooses the correct option (looked up in the database). */
 async function answer(page: Page, right: boolean, confidence: "Sure" | "Think so" | "Guessing" = "Sure") {
   const card = page.locator("[data-qid]");
   await expect(card).toBeVisible();
+  // Outside the skill check the choices stay hidden until you have tried to recall the answer.
+  const show = card.getByRole("button", { name: "Show the choices" });
+  if (await show.isVisible().catch(() => false)) {
+    await expect(card.getByRole("radio")).toHaveCount(0);
+    await show.click();
+  }
   const qid = await card.getAttribute("data-qid");
   const q = await db.question.findUniqueOrThrow({ where: { id: qid! } });
   const opts = JSON.parse(q.optionsJson) as { id: string }[];
@@ -23,6 +43,16 @@ async function answer(page: Page, right: boolean, confidence: "Sure" | "Think so
   await card.getByRole("button", { name: new RegExp(confidence) }).click();
   return qid!;
 }
+
+const NOTES = `# Containers
+A container packages an application together with its libraries so that it runs the same way on every machine. An image is the read-only template that a container is started from, and a registry is the service that stores images so that teams can share them. A container is not a virtual machine: it shares the kernel of the host and isolates only the process, which is why it starts in seconds.
+
+A Dockerfile is the recipe that describes how an image is built, one instruction at a time. Each instruction creates a layer, and layers are cached so that an unchanged step is not repeated on the next build. A volume is storage that outlives the container, which is how a database keeps its data when the container is replaced.
+
+## Running containers
+A port mapping connects a port on the host to a port inside the container so that traffic can reach the application. An environment variable passes configuration into the container without changing the image. A network lets containers find each other by name, and a compose file describes several containers that should be started together as one application.
+
+A health check is a command that reports whether the application inside the container is ready to serve requests. A restart policy tells the engine what to do when a container stops, and a resource limit caps the memory and processor share that a container may use so that one service cannot starve the others.`;
 
 test.afterAll(async () => {
   await db.$disconnect();
@@ -54,6 +84,9 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
   await page.getByRole("button", { name: "30 min" }).click();
   await shot(page, "wizard-3", P);
   await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "How long should it last?" })).toBeVisible();
+  await expect(page.getByText("How you will learn it")).toBeVisible();
+  await page.getByRole("button", { name: /For good/ }).click();
   await shot(page, "wizard-4", P);
   await page.getByRole("button", { name: /Build my knowledge map/ }).click();
 
@@ -97,6 +130,7 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
   await expect(page.getByText("Your plan is ready 🎉")).toBeVisible();
   await shot(page, "today", P);
   const topic = await db.topic.findFirstOrThrow({ where: { userId: user.id } });
+  expect(topic.retainGoal).toBe("YEARS"); // chosen in the wizard: shapes the review gaps and the upkeep after mastery
   expect(topic.status).toBe("ACTIVE");
   const base = `/app/topics/${topic.id}`;
 
@@ -128,14 +162,23 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
         await page.getByRole("button", { name: /Wrap up/ }).click();
         await expect(page.getByText(/Session wrapped up/)).toBeVisible({ timeout: 20_000 });
       }
-      await page.getByRole("button", { name: /I'm done studying/ }).click();
+      // The session: understand → explain from memory (material closed) → check → quiz.
+      await page.getByRole("button", { name: /I understand it/ }).click();
       await expect(page.getByRole("heading", { name: "How did it go?" })).toBeVisible();
       await page.getByLabel(/Minutes studied/).fill("12");
       await page.getByRole("button", { name: "Difficulty 4 of 5" }).click();
-      await page.getByLabel(/Notes/).fill("The overlap gets subtracted so it is not counted twice.");
       if (firstLearn) await shot(page, "report", P);
+      await page.getByRole("button", { name: "Close the material and recall" }).click();
+      await expect(page.getByText(/From your material/)).toHaveCount(0); // closed book
+      if (firstLearn) await shot(page, "recall-write", P);
+      await page.getByLabel("Your explanation from memory").fill(EXPLANATION);
+      await page.getByRole("button", { name: "Check my explanation" }).click();
+      await expect(page.getByRole("heading", { name: /0 of \d key points/ })).toBeVisible(); // offline: you check it yourself
+      await page.locator("li button[aria-pressed]").first().click();
+      await expect(page.getByRole("heading", { name: /1 of \d key points/ })).toBeVisible();
+      if (firstLearn) await shot(page, "recall-check", P);
       firstLearn = false;
-      await page.getByRole("button", { name: /Save and take the quick quiz/ }).click();
+      await page.getByRole("button", { name: "Lock it in with the quiz" }).click();
       await page.waitForURL(/\/quiz\//);
     }
     // Quiz: first answer wrong once (to see feedback + relearning), then right.
@@ -151,6 +194,7 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
       await page.getByRole("button", { name: "Continue" }).click();
     }
     await expect(page.getByText("XP earned")).toBeVisible({ timeout: 30_000 });
+    if (firstQuiz) await expect(page.getByText(/Your first recall is tomorrow/)).toBeVisible();
     if (firstQuiz) await shot(page, "reward", P);
     firstQuiz = false;
     await page.getByRole("link", { name: "Continue" }).click();
@@ -168,7 +212,7 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
   }
   await expect(page.getByText("The overlap gets subtracted")).toHaveCount(0); // we are on the plan tab now
   await page.goto(`${base}?tab=notebook`);
-  await expect(page.getByText("The overlap gets subtracted so it is not counted twice.").first()).toBeVisible();
+  await expect(page.getByText(EXPLANATION).first()).toBeVisible(); // the explanation was saved "in my own words"
 
   // Concept panel from the garden
   await page.goto(`${base}?tab=garden`);
@@ -189,6 +233,22 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
   // Time machine: jump ahead until a spaced review is due, then do it.
   await page.goto("/app/settings");
   await shot(page, "settings", P);
+
+  // Bring your own key: pick a provider, save a key, see it in use, remove it. (The provider URL is redirected to a
+  // closed local port by playwright.config.ts, so nothing leaves this machine.)
+  await expect(page.getByText(/offline mode/)).toBeVisible();
+  const kimi = page.getByRole("button", { name: "Kimi", exact: true });
+  await kimi.click();
+  await expect(kimi).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Kimi API key").fill("sk-e2e-test-key-9876");
+  await page.getByRole("button", { name: "Save key" }).click();
+  await expect(page.getByText(/Using your Kimi key ending in 9876/)).toBeVisible();
+  expect((await db.user.findUniqueOrThrow({ where: { email } })).llmKeyEnc).not.toContain("sk-e2e");
+  await shot(page, "settings-own-key", P);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Remove my key" }).click();
+  await expect(page.getByText(/offline mode/)).toBeVisible();
+  expect((await db.user.findUniqueOrThrow({ where: { email } })).llmKeyEnc).toBeNull();
   const before = await db.concept.findMany({ where: { topicId: topic.id, stability: { not: null } } });
   expect(before.length).toBeGreaterThan(0);
   await page.getByRole("button", { name: "+3 days" }).click();
@@ -202,14 +262,25 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
   await shot(page, "today-after-4-days", P);
   await water.click();
   await page.waitForURL(/\/quiz\//);
+  let deepReviews = 0;
   for (let k = 0; k < 30; k++) {
     const card = page.locator("[data-qid]");
-    await expect(card.or(page.getByText("XP earned"))).toBeVisible();
+    const recall = page.getByRole("heading", { name: /^Explain .+ from memory$/ });
+    await expect(card.or(page.getByText("XP earned")).or(recall)).toBeVisible();
+    if (await recall.isVisible().catch(() => false)) {
+      // The best-established concept of the round is reviewed by explaining it from memory.
+      await explain(page, /Save this recall/);
+      await expect(page.getByText(/Not yet|recall/i).first()).toBeVisible();
+      if (!deepReviews++) await shot(page, "review-recall", P);
+      await page.getByRole("button", { name: "Continue" }).click();
+      continue;
+    }
     if (!(await card.isVisible().catch(() => false))) break;
     await answer(page, true, "Sure");
     await expect(page.getByText("Correct!")).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
   }
+  expect(deepReviews).toBe(1);
   await expect(page.getByRole("heading", { name: "Garden watered" })).toBeVisible();
   await expect(page.getByText("When you'll see these again")).toBeVisible();
   await shot(page, "review-reward", P);
@@ -220,7 +291,32 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
   // Dashboard, inbox
   await page.goto("/app");
   await expect(page.getByRole("heading", { name: "Daily quests" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^\S* ?Probability\s*1 quest/ })).toBeVisible(); // the demo quest sits in a subject
   await shot(page, "dashboard", P);
+
+  // A second quest goes into a subject, and a name holding two topics is split into two quests.
+  await page.getByRole("link", { name: "Add quest" }).click();
+  await expect(page.getByRole("button", { name: /Probability/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "New subject" }).click();
+  await page.getByLabel("New subject name").fill("DevOps");
+  await page.getByLabel(/Name this quest/).fill("Docker and AWS");
+  await expect(page.getByText("This looks like 2 topics: Docker · AWS")).toBeVisible();
+  await page.getByRole("button", { name: "Make separate quests" }).click();
+  await expect(page.getByLabel(/Name this quest/)).toHaveValue("Docker");
+  await expect(page.getByText("Saved for later:")).toBeVisible();
+  await shot(page, "wizard-subject", P);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: /Paste text/ }).click();
+  await page.getByLabel("Paste your study text").fill(NOTES);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: /Build my knowledge map/ }).click();
+  await expect(page.getByRole("heading", { name: "Your knowledge map is ready" })).toBeVisible({ timeout: 60_000 });
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { name: /DevOps\s*2 quests/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AWS" })).toBeVisible(); // planned for later, in the same subject
+  await expect(page.getByText("Planned", { exact: true })).toBeVisible();
+  await shot(page, "dashboard-subjects", P);
   await page.goto("/app/inbox");
   await shot(page, "inbox", P);
 

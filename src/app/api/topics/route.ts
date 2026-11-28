@@ -4,7 +4,8 @@ import path from "node:path";
 import { getUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { todayFor } from "@/server/clock";
-import { isMock } from "@/server/llm/gateway";
+import { aiStatus } from "@/server/llm/gateway";
+import { OUT_OF_CREDIT, POOL_EMPTY } from "@/lib/ai-providers";
 import { runIngestion, uploadPath } from "@/server/ingestion/pipeline";
 import { DEMO_TITLE } from "@/server/llm/demo";
 
@@ -21,6 +22,7 @@ export async function POST(req: Request) {
   const deadline = String(fd.get("deadline") ?? "") || null;
   const tutorStyle = ["AUTO", "SOCRATIC", "WORKED_EXAMPLE"].includes(String(fd.get("tutorStyle"))) ? String(fd.get("tutorStyle")) : "AUTO";
   const emoji = String(fd.get("emoji") ?? "📘").slice(0, 8) || "📘";
+  const retainGoal = ["EXAM", "MONTHS", "YEARS"].includes(String(fd.get("retainGoal"))) ? String(fd.get("retainGoal")) : "MONTHS";
   const preferredStartMin = Math.min(1439, Math.max(0, Number(fd.get("preferredStartMin") ?? 1080) || 1080));
   let availability: number[] = [];
   try {
@@ -28,10 +30,15 @@ export async function POST(req: Request) {
   } catch {}
   if (availability.length !== 7 || availability.every((m) => m === 0)) availability = [30, 30, 30, 30, 30, 30, 30];
   if (source === "demo" && !title) title = DEMO_TITLE;
+  const subjectIdIn = String(fd.get("subjectId") ?? "");
+  const subjectName = String(fd.get("subjectName") ?? "").trim().slice(0, 60);
+  const plannedId = String(fd.get("plannedId") ?? "");
+  const alsoPlan = String(fd.get("alsoPlan") ?? "").split("\n").map((x) => x.trim().slice(0, 80)).filter(Boolean).slice(0, 6);
   if (!title) return NextResponse.json({ error: "Give your quest a name." }, { status: 400 });
   const today = todayFor(user);
   if (deadline && (!/^\d{4}-\d{2}-\d{2}$/.test(deadline) || deadline <= today)) return NextResponse.json({ error: "Pick a deadline in the future (or leave it empty)." }, { status: 400 });
 
+  const ai = await aiStatus(user.id);
   let buf: Buffer | null = null;
   let sourceName: string | null = null;
   if (source === "file") {
@@ -51,16 +58,30 @@ export async function POST(req: Request) {
   } else if (source === "demo") {
     sourceName = "demo";
   } else if (source === "open") {
-    if (isMock()) return NextResponse.json({ error: "Learning without your own material needs an AI model to be connected. Upload material or try the demo book." }, { status: 400 });
+    if (ai.mode === "mock") return NextResponse.json({ error: "Learning without your own material needs an AI model. Add your own API key in Settings → AI model, upload material, or try the demo book." }, { status: 400 });
   } else return NextResponse.json({ error: "Unknown source." }, { status: 400 });
+  // Out of free credit: say so now instead of failing halfway through the build. The demo book still works offline.
+  if (ai.mode === "exhausted" && source !== "demo") return NextResponse.json({ error: ai.reason === "user" ? OUT_OF_CREDIT : POOL_EMPTY, code: "NO_CREDIT" }, { status: 402 });
+
+  // Subject: an existing one of this learner's, or a new one by name. The demo book gets its own.
+  let subjectId: string | null = null;
+  if (subjectIdIn) subjectId = (await db.subject.findFirst({ where: { id: subjectIdIn, userId: user.id } }))?.id ?? null;
+  const newName = subjectName || (source === "demo" && !subjectId ? "Probability" : "");
+  if (!subjectId && newName) {
+    const existing = (await db.subject.findMany({ where: { userId: user.id } })).find((x) => x.name.toLowerCase() === newName.toLowerCase());
+    subjectId = existing?.id ?? (await db.subject.create({ data: { userId: user.id, name: newName, emoji } })).id;
+  }
 
   const topic = await db.topic.create({
-    data: { userId: user.id, title, goal: goal || `Master ${title}`, focusAreasJson: JSON.stringify(focus), sourceMode: source === "open" ? "OPEN" : "STRICT_BOOK", sourceName, tutorStyle, deadline, startDate: today, availabilityJson: JSON.stringify(availability), preferredStartMin, emoji },
+    data: { userId: user.id, subjectId, title, goal: goal || `Master ${title}`, focusAreasJson: JSON.stringify(focus), sourceMode: source === "open" ? "OPEN" : "STRICT_BOOK", sourceName, tutorStyle, retainGoal, deadline, startDate: today, availabilityJson: JSON.stringify(availability), preferredStartMin, emoji },
   });
   if (buf) {
     await mkdir(path.dirname(uploadPath(topic.id)), { recursive: true });
     await writeFile(uploadPath(topic.id), buf);
   }
+  // A planned placeholder that this quest replaces, and other topics the learner chose to keep for later.
+  if (plannedId) await db.topic.deleteMany({ where: { id: plannedId, userId: user.id, status: "QUEUED", sourceName: null } });
+  if (subjectId) for (const t of alsoPlan) await db.topic.create({ data: { userId: user.id, subjectId, title: t, goal: `Master ${t}`, sourceMode: "OPEN", sourceName: null, status: "QUEUED", ingestStage: "QUEUED", startDate: today, emoji, availabilityJson: JSON.stringify(availability), preferredStartMin, tutorStyle } });
   void runIngestion(topic.id);
   return NextResponse.json({ id: topic.id });
 }

@@ -11,6 +11,9 @@ export type NotifyTopic = {
   pendingMinutes: number;
   nextConceptName: string | null;
   missedStudyDays: number; // consecutive study days with nothing done
+  day1Reviews?: number; // concepts learned yesterday whose first recall is due today
+  day1Name?: string | null;
+  daysToDeadline?: number | null;
 };
 export type NotifyInput = {
   nowMin: number; // local minutes since midnight
@@ -64,6 +67,33 @@ export function decide(i: NotifyInput): NotifyOut | null {
   // Daily plan at the time the learner said they like to study.
   const ready = pending.filter((t) => t.missedStudyDays < 2 && i.nowMin >= t.preferredStartMin && i.nowMin < t.preferredStartMin + 240 && !sent("DAILY_PLAN", t.id));
   if (ready.length && !sent("DAILY_PLAN")) {
+    // The first recall after a night's sleep, and the last recall before a test, are the two reviews that matter
+    // most: when one is due it leads the message.
+    const exam = ready.find((t) => t.daysToDeadline != null && t.daysToDeadline > 0 && t.daysToDeadline <= 3 && t.pendingReviewConcepts > 0);
+    const day1 = ready.find((t) => (t.day1Reviews ?? 0) > 0);
+    if (exam) {
+      return {
+        type: "DAILY_PLAN",
+        topicId: exam.id,
+        title: `🎯 ${exam.daysToDeadline} ${exam.daysToDeadline === 1 ? "day" : "days"} to go: final recall for ${exam.title}`,
+        body: `Recall ${exam.pendingReviewConcepts} ${exam.pendingReviewConcepts === 1 ? "idea" : "ideas"} from memory once more (about ${exam.pendingMinutes} min), then sleep on it. A rested recall beats a late-night cram.`,
+        url: `/app/topics/${exam.id}`,
+        dedupeKey: `DAILY_PLAN:${exam.id}:${i.today}`,
+        slot,
+      };
+    }
+    if (day1) {
+      const n = day1.day1Reviews!;
+      return {
+        type: "DAILY_PLAN",
+        topicId: day1.id,
+        title: `🌙 Slept on it? Recall ${n === 1 && day1.day1Name ? day1.day1Name : `yesterday's ${n} ideas`}`,
+        body: `You learned ${n === 1 ? "it" : "them"} yesterday. Memory fades fastest in the first day, so today's recall is the one that counts most · about ${day1.pendingMinutes} min in ${day1.title}.`,
+        url: `/app/topics/${day1.id}`,
+        dedupeKey: `DAILY_PLAN:${day1.id}:${i.today}`,
+        slot,
+      };
+    }
     const t = ready[0];
     const multi = ready.length > 1;
     const parts = [t.pendingReviewConcepts ? `${t.pendingReviewConcepts} quick ${t.pendingReviewConcepts === 1 ? "review" : "reviews"}` : null, t.nextConceptName].filter(Boolean).join(" + ");
@@ -99,7 +129,7 @@ export function decide(i: NotifyInput): NotifyOut | null {
     return {
       type: "REVIEW_DUE",
       topicId: waiting.id,
-      title: "🌱 Your garden is thirsty",
+      title: (waiting.day1Reviews ?? 0) > 0 ? "🌱 Yesterday's lesson is fading" : "🌱 Your garden is thirsty",
       body: `${waiting.pendingReviewConcepts} ${waiting.pendingReviewConcepts === 1 ? "idea needs" : "ideas need"} watering in ${waiting.title} — about ${Math.max(1, Math.ceil(waiting.pendingReviewConcepts * 1.5))} minutes.`,
       url: `/app/topics/${waiting.id}`,
       dedupeKey: `REVIEW_DUE:${waiting.id}:${i.today}`,

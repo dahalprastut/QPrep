@@ -29,8 +29,14 @@ model User {
   lastActiveDate  String?
   lastRolloverDate String?
   freezeUsedDatesJson String @default("[]")
+  // bring-your-own AI key (the key is stored encrypted; see src/server/llm/secret.ts)
+  llmProvider     String? // deepseek | qwen | qwen-cn | claude | openai | kimi | kimi-cn
+  llmKeyEnc       String?
+  llmKeyHint      String? // last 4 characters, for display only
+  llmModel        String?
   createdAt       DateTime @default(now())
   sessions        Session[]
+  subjects        Subject[]
   topics          Topic[]
   notifications   Notification[]
   pushSubs        PushSubscription[]
@@ -47,21 +53,39 @@ model Session {
   expiresAt DateTime
 }
 
+/// A subject groups related quests (e.g. subject "DevOps" → quests "Docker", "AWS").
+model Subject {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  emoji     String   @default("📚")
+  createdAt DateTime @default(now())
+  topics    Topic[]
+
+  @@index([userId])
+}
+
 model Topic {
   id               String   @id @default(cuid())
   userId           String
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjectId        String?
+  subject          Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  partOrdinal      Int? // position inside the subject when a big book was split into several quests
   title            String
   goal             String
   focusAreasJson   String   @default("[]")
   sourceMode       String   @default("STRICT_BOOK") // STRICT_BOOK | OPEN
   sourceName       String?
+  retainGoal       String   @default("MONTHS") // how long it must last: EXAM (until the deadline) | MONTHS | YEARS
+  interleave       Boolean  @default(true) // false for vocabulary-like material, where mixing hurts
   tutorStyle       String   @default("AUTO") // AUTO | SOCRATIC | WORKED_EXAMPLE
   detectedStyle    String   @default("MIXED")
   startDate        String   // YYYY-MM-DD local
   deadline         String?  // YYYY-MM-DD local
   status           String   @default("INGESTING")
-  // INGESTING | FAILED | READY_FOR_DIAGNOSTIC | DIAGNOSING | AWAITING_CONFIRMATION | ACTIVE | PAUSED | COMPLETED
+  // QUEUED (waiting to be started) | INGESTING | FAILED | READY_FOR_DIAGNOSTIC | DIAGNOSING | AWAITING_CONFIRMATION | ACTIVE | PAUSED | COMPLETED
   ingestStage      String   @default("QUEUED")
   ingestProgress   Int      @default(0)
   ingestError      String?
@@ -140,6 +164,7 @@ model Concept {
   chunkIdsJson  String    @default("[]")
   prereqIdsJson String    @default("[]")
   commonMisconceptionsJson String @default("[]")
+  keyPointsJson String    @default("[]") // what a from-memory explanation should contain
   studyGuide    String?
   // learner state (a topic belongs to exactly one user)
   status        String    @default("LOCKED") // LOCKED | AVAILABLE | LEARNING | REVIEWING | MASTERED
@@ -266,6 +291,8 @@ model StudySession {
   difficulty      Int?
   confidence      Int?
   notes           String?
+  recallText      String? // the learner's closed-book explanation
+  recallScore     Float? // share of the key points it contained
   quizScore       Float?
   feedbackMsg     String?
 }
@@ -416,6 +443,8 @@ model DayActivity {
 model LlmCall {
   id           String   @id @default(cuid())
   topicId      String?
+  userId       String?
+  source       String   @default("SHARED") // FREE (shared key, counted against the user's free credit) | OWN (user's key) | SHARED (no user)
   purpose      String
   model        String
   inputTokens  Int
@@ -425,6 +454,8 @@ model LlmCall {
   ok           Boolean
   error        String?
   createdAt    DateTime @default(now())
+
+  @@index([userId, source])
 }
 
 model Setting {

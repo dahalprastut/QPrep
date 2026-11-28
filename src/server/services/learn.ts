@@ -3,17 +3,20 @@ import { db, j } from "../db";
 import { nowFor, todayFor } from "../clock";
 import { CFG, type Rating } from "../engine/config";
 import { bktUpdate, classifyError, studyEvidence } from "../engine/mastery";
-import { schedule, rateReview, ratePostLearn, isMastered, type Card } from "../engine/srs";
+import { schedule, rateReview, ratePostLearn, rateRecall, isMastered, retainGoalOf, type Card } from "../engine/srs";
 import { XP, levelInfo } from "../engine/gamification";
 import { callJson } from "../llm/gateway";
-import { feedbackPrompt, templateFeedback, guidePrompt } from "../llm/prompts";
+import { feedbackPrompt, templateFeedback, guidePrompt, recallGradePrompt } from "../llm/prompts";
+import { mockKeyPoints } from "../llm/mock";
 import { localDate, relativeDay } from "@/lib/dates";
 import { awardXp, grantBadge, recordActivity, bumpQuest } from "./game";
-import { recomputePlan, progressOf, targetFor, daysToDeadline, inScope, type PlanDiff } from "./plan";
+import { recomputePlan, progressOf, targetFor, provenGapFor, daysToDeadline, inScope, type PlanDiff } from "./plan";
 import { viewOf, type QuestionView } from "./diagnostic";
 
 type AttemptRec = { questionId: string; correct: boolean; confidence: number | null; idk: boolean; latencyMs: number };
-type Item = { conceptId: string; name: string; attempts: AttemptRec[]; done: boolean; rating?: number; nextDue?: string; passed?: boolean };
+/** mode "RECALL": this concept is reviewed by explaining it from memory instead of answering a question. */
+type Item = { conceptId: string; name: string; attempts: AttemptRec[]; done: boolean; rating?: number; nextDue?: string; passed?: boolean; mode?: "RECALL"; recallScore?: number };
+const RECALL = "RECALL"; // stands in for a question id while a recall card is on screen
 export type RunState = {
   items: Item[];
   order: string[]; // concept queue; the first entry is asked next
@@ -92,9 +95,14 @@ export async function createReviewRun(topic: Topic, user: User, conceptIds: stri
   const groups = new Map<string, typeof concepts>();
   for (const c of concepts) groups.set(c.milestoneId, [...(groups.get(c.milestoneId) ?? []), c]);
   const lists = [...groups.values()];
-  const mixed: typeof concepts = [];
+  let mixed: typeof concepts = [];
   while (lists.some((l) => l.length)) for (const l of lists) if (l.length) mixed.push(l.shift()!);
+  // Vocabulary-like material is the exception: there, mixing hurts, so it stays in book order.
+  if (!topic.interleave) mixed = [...concepts].sort((a, b) => a.milestone.ordinal - b.milestone.ordinal || a.ordinal - b.ordinal);
   const state = await baseState(topic, user, mixed);
+  // Recall beats recognition: the best-established concept of the round is reviewed by explaining it from memory.
+  const deep = [...concepts].filter((c) => c.reps - c.lapses >= CFG.recall.minRepsForReview).sort((a, b) => (b.stability ?? 0) - (a.stability ?? 0))[0];
+  if (deep) state.items.find((i) => i.conceptId === deep.id)!.mode = "RECALL";
   return db.quizRun.create({ data: { topicId: topic.id, kind: "REVIEW", taskId, stateJson: JSON.stringify(state), createdAt: nowFor(user) } });
 }
 
@@ -115,7 +123,7 @@ export async function createBossRun(topic: Topic, user: User, milestoneId: strin
 }
 
 // ── Study report ───────────────────────────────────────────────────────────────
-export async function submitReport(topic: Topic, user: User, sessionId: string, r: { minutes: number; coveragePct: number; difficulty: number; confidence: number; notes: string }): Promise<{ url: string }> {
+export async function submitReport(topic: Topic, user: User, sessionId: string, r: { minutes: number; coveragePct: number; difficulty: number; confidence: number; notes: string; recall?: { text: string; covered: number; total: number } }): Promise<{ url: string }> {
   const s = await db.studySession.findFirst({ where: { id: sessionId, topicId: topic.id } });
   if (!s || s.status === "DONE") return { url: `/app/topics/${topic.id}` };
   const now = nowFor(user);
@@ -123,6 +131,9 @@ export async function submitReport(topic: Topic, user: User, sessionId: string, 
   const task = s.taskId ? await db.planTask.findUnique({ where: { id: s.taskId } }) : null;
   const isRelearn = task?.type === "RELEARN" || concept.againStreak > 0;
   const cov = Math.min(1, Math.max(0, r.coveragePct / 100));
+  // The closed-book explanation is better evidence than a self-rated confidence, so it replaces it.
+  const recallScore = r.recall && r.recall.total > 0 ? Math.min(1, Math.max(0, r.recall.covered / r.recall.total)) : null;
+  if (recallScore != null) r = { ...r, confidence: 1 + Math.round(recallScore * 4) };
   const minutes = Math.min(600, Math.max(0, Math.round(r.minutes)));
   const taskFraction = Math.min(concept.remainingFraction, task?.fraction ?? concept.remainingFraction) || concept.remainingFraction;
   const covered = taskFraction * cov;
@@ -140,7 +151,15 @@ export async function submitReport(topic: Topic, user: User, sessionId: string, 
     for (const sib of siblings) await db.concept.update({ where: { id: sib.id }, data: { estMinutes: Math.min(120, Math.max(5, Math.round(sib.estMinutes * factor))) } });
   }
   await db.concept.update({ where: { id: concept.id }, data: { pKnown: studyEvidence(concept.pKnown, Math.max(covered, isRelearn ? cov * 0.5 : 0), r.confidence), remainingFraction: remaining, status: concept.status === "AVAILABLE" || concept.status === "LOCKED" ? "LEARNING" : concept.status, ...(remaining > 0 ? { lastReview: now } : {}) } });
-  await db.studySession.update({ where: { id: s.id }, data: { status: "REPORTED", endedAt: now, reportedMinutes: minutes, coveragePct: r.coveragePct, difficulty: r.difficulty, confidence: r.confidence, notes: r.notes || null } });
+  await db.studySession.update({ where: { id: s.id }, data: { status: "REPORTED", endedAt: now, reportedMinutes: minutes, coveragePct: r.coveragePct, difficulty: r.difficulty, confidence: r.confidence, notes: r.notes || null, recallText: r.recall?.text.slice(0, 6000) ?? null, recallScore } });
+  let recallXp = 0;
+  const recallBadges: string[] = [];
+  if (r.recall && recallScore != null) {
+    const out = await recordRecall(topic, user, concept, { text: r.recall.text, score: recallScore, context: "POST_LEARN", contextId: s.id, latencyMs: 0 });
+    recallXp = out.xp;
+    recallBadges.push(...out.badges);
+    if (r.recall.text.trim()) await db.note.create({ data: { topicId: topic.id, conceptId: concept.id, kind: "SESSION_NOTE", title: `In my own words: ${concept.name}`, body: r.recall.text.trim().slice(0, 6000), createdAt: now } });
+  }
   if (r.notes.trim()) {
     await db.note.create({ data: { topicId: topic.id, conceptId: concept.id, kind: "SESSION_NOTE", title: `Study notes: ${concept.name}`, body: r.notes.trim(), createdAt: now } });
     await bumpQuest(user, "NOTE", 1);
@@ -150,6 +169,8 @@ export async function submitReport(topic: Topic, user: User, sessionId: string, 
 
   const state = await baseState(topic, user, [concept]);
   state.minutes = minutes;
+  state.xp += recallXp;
+  state.badges.push(...recallBadges);
   if (remaining > 0) {
     // Not finished yet: no quiz. Bank the effort and let the planner place the rest.
     const run = await db.quizRun.create({ data: { topicId: topic.id, kind: "SESSION", taskId: s.taskId, sessionId: s.id, stateJson: JSON.stringify(state), createdAt: now } });
@@ -173,6 +194,8 @@ export type RunView = {
   status: string;
   title: string;
   question: QuestionView | null;
+  /** Set instead of `question` when the next card is "explain it from memory". */
+  recall: { conceptId: string; name: string } | null;
   progress: { done: number; total: number; label: string; correct: number; answered: number; need?: number };
   result: RunResult | null;
 };
@@ -192,16 +215,22 @@ export async function runView(topic: Topic, runId: string): Promise<RunView | nu
   const st = j<RunState>(run.stateJson, null as unknown as RunState);
   const ms = run.milestoneId ? await db.milestone.findUnique({ where: { id: run.milestoneId } }) : null;
   const title = run.kind === "BOSS" ? `Boss battle: ${ms?.title ?? ""}` : run.kind === "REVIEW" ? "Water your garden" : st.items[0]?.name ?? "Quiz";
-  if (run.status === "DONE") return { id: run.id, kind: run.kind, status: run.status, title, question: null, progress: progressOfRun(run.kind === "SESSION" ? "POST_LEARN" : run.kind, st), result: j<RunResult | null>(run.resultJson, null) };
+  if (run.status === "DONE") return { id: run.id, kind: run.kind, status: run.status, title, question: null, recall: null, progress: progressOfRun(run.kind === "SESSION" ? "POST_LEARN" : run.kind, st), result: j<RunResult | null>(run.resultJson, null) };
   if (!st.current) {
     const conceptId = run.kind === "BOSS" ? st.boss!.questions[st.boss!.idx].conceptId : st.order[0];
     const item = st.items.find((i) => i.conceptId === conceptId)!;
+    if (run.kind === "REVIEW" && item.mode === "RECALL" && !item.done) {
+      st.current = { conceptId, questionId: RECALL };
+      await db.quizRun.update({ where: { id: run.id }, data: { stateJson: JSON.stringify(st) } });
+      return { id: run.id, kind: run.kind, status: run.status, title, question: null, recall: { conceptId, name: item.name }, progress: progressOfRun(run.kind, st), result: null };
+    }
     const q = run.kind === "BOSS" ? await db.question.findUniqueOrThrow({ where: { id: st.boss!.questions[st.boss!.idx].questionId } }) : await pickQuestion(conceptId, item.attempts.map((a) => a.questionId), run.kind === "POST_LEARN" ? Math.min(3, 1 + Math.floor(item.attempts.length / 2)) : 2);
     st.current = { conceptId, questionId: q.id };
     await db.quizRun.update({ where: { id: run.id }, data: { stateJson: JSON.stringify(st) } });
   }
+  if (st.current.questionId === RECALL) return { id: run.id, kind: run.kind, status: run.status, title, question: null, recall: { conceptId: st.current.conceptId, name: st.items.find((i) => i.conceptId === st.current!.conceptId)?.name ?? "" }, progress: progressOfRun(run.kind, st), result: null };
   const q = await db.question.findUniqueOrThrow({ where: { id: st.current.questionId }, include: { concept: true } });
-  return { id: run.id, kind: run.kind, status: run.status, title, question: viewOf(q, q.concept.name), progress: progressOfRun(run.kind, st), result: null };
+  return { id: run.id, kind: run.kind, status: run.status, title, question: viewOf(q, q.concept.name), recall: null, progress: progressOfRun(run.kind, st), result: null };
 }
 
 export type AnswerFeedback = {
@@ -282,17 +311,101 @@ export async function answerRun(topic: Topic, user: User, runId: string, a: { qu
   return { correct, correctOptionId: q.correctOptionId, explanation: q.explanation, pages: q.pages, misconception: !correct ? (chosen?.misconception ?? null) : null, itemDone: item.done, itemNote, xp, finished, progress: progressOfRun(run.kind, st) };
 }
 
+// ── Recall from memory ─────────────────────────────────────────────────────────
+export type RecallPoint = { text: string; status: "covered" | "missed" | "wrong" | null; note: string | null };
+/** `graded: false` means no model checked it: the learner ticks off the points themselves. */
+export type RecallCheck = { points: RecallPoint[]; graded: boolean; feedback: string | null };
+
+/** What a from-memory explanation of the concept should contain. Older quests get theirs worked out on first use. */
+export async function keyPointsOf(c: Concept): Promise<string[]> {
+  const saved = j<string[]>(c.keyPointsJson, []).filter((x) => typeof x === "string" && x.trim());
+  if (saved.length >= 2) return saved.slice(0, 6);
+  const points = mockKeyPoints(c.summary, (await conceptChunks(c)).map((r) => r.text).join(" "));
+  await db.concept.update({ where: { id: c.id }, data: { keyPointsJson: JSON.stringify(points) } });
+  return points;
+}
+
+/** Feedback on a closed-book explanation: which key points it had, which it missed, which it got wrong. */
+export async function checkRecall(topic: Topic, conceptId: string, text: string): Promise<RecallCheck> {
+  const c = await db.concept.findFirstOrThrow({ where: { id: conceptId, topicId: topic.id } });
+  const points = await keyPointsOf(c);
+  const self: RecallCheck = { points: points.map((p) => ({ text: p, status: null, note: null })), graded: false, feedback: null };
+  if (text.trim().split(/\s+/).filter(Boolean).length < 3) {
+    return { points: points.map((p) => ({ text: p, status: "missed", note: null })), graded: true, feedback: "Nothing came back yet, and now you know exactly what to look at. Read the points below, then you will meet them again in the questions." };
+  }
+  try {
+    const r = await callJson(recallGradePrompt({ concept: c, points, answer: text.slice(0, 4000), misconceptions: [...j<string[]>(c.commonMisconceptionsJson, []), ...j<string[]>(c.misconceptionsJson, [])], topicId: topic.id }));
+    if (!r.graded || !r.points.length) return self;
+    return { points: points.map((p, i) => { const g = r.points.find((x) => x.index === i); return { text: p, status: g?.status ?? "missed", note: g?.note || null }; }), graded: true, feedback: r.feedback || null };
+  } catch {
+    return self; // no model, no credit, or a bad reply: fall back to checking it yourself
+  }
+}
+
+/** Books a from-memory explanation: evidence for the mastery model, effort XP, badges and the daily quest. */
+async function recordRecall(topic: Topic, user: User, c: Concept, a: { text: string; score: number; context: string; contextId: string; latencyMs: number }): Promise<{ xp: number; badges: string[]; passed: boolean }> {
+  const now = nowFor(user);
+  const passed = a.score >= CFG.recall.pass;
+  await db.attempt.create({ data: { userId: user.id, topicId: topic.id, conceptId: c.id, questionId: RECALL, context: "RECALL", contextId: a.contextId, selectedOptionId: null, idk: !a.text.trim(), confidence: null, correct: passed, errorType: passed ? null : "MISSING_KNOWLEDGE", latencyMs: a.latencyMs, createdAt: now } });
+  await db.concept.update({ where: { id: c.id }, data: { pKnown: bktUpdate(c.pKnown, { correct: passed, idk: !a.text.trim(), confidence: a.score >= CFG.recall.good ? 3 : 2, learning: true }) } });
+  const xp = XP.RECALL + (a.score >= CFG.recall.good ? XP.RECALL_STRONG : 0);
+  await awardXp(user, topic.id, xp, "RECALL");
+  const badges: string[] = [];
+  if (await grantBadge(user, "first-recall")) badges.push("first-recall");
+  if ((await db.attempt.count({ where: { userId: user.id, context: "RECALL" } })) >= 10 && (await grantBadge(user, "teacher"))) badges.push("teacher");
+  await bumpQuest(user, "RECALL", 1);
+  return { xp, badges, passed };
+}
+
+export type RecallFeedback = { rating: number; passed: boolean; itemNote: string; xp: number; finished: boolean; progress: RunView["progress"] };
+
+/** A review answered by explaining the concept from memory. The share of key points recalled sets the next gap. */
+export async function answerRecall(topic: Topic, user: User, runId: string, a: { conceptId: string; text: string; covered: number; total: number; latencyMs: number }): Promise<RecallFeedback | null> {
+  const run = await db.quizRun.findFirst({ where: { id: runId, topicId: topic.id, status: "ACTIVE" } });
+  if (!run) return null;
+  const st = j<RunState>(run.stateJson, null as unknown as RunState);
+  if (!st.current || st.current.questionId !== RECALL || st.current.conceptId !== a.conceptId) return null;
+  const concept = await db.concept.findUniqueOrThrow({ where: { id: a.conceptId } });
+  const item = st.items.find((i) => i.conceptId === a.conceptId)!;
+  const score = a.total > 0 ? Math.min(1, Math.max(0, a.covered / a.total)) : 0;
+  const out = await recordRecall(topic, user, concept, { text: a.text, score, context: "REVIEW", contextId: run.id, latencyMs: a.latencyMs });
+  item.attempts.push({ questionId: RECALL, correct: out.passed, confidence: null, idk: false, latencyMs: a.latencyMs });
+  item.recallScore = score;
+  item.done = true;
+  st.answered++;
+  if (out.passed) st.correct++;
+  st.xp += out.xp;
+  st.badges.push(...out.badges);
+  st.current = null;
+  st.order = st.order.filter((id) => id !== item.conceptId);
+  const rating = rateRecall(score);
+  const itemNote = await applyReview(topic, user, concept.id, item, st, rating);
+  const finished = st.order.length === 0;
+  await db.quizRun.update({ where: { id: run.id }, data: { stateJson: JSON.stringify(st) } });
+  if (finished) await completeRun(topic, user, run.id);
+  return { rating, passed: out.passed, itemNote, xp: out.xp, finished, progress: progressOfRun(run.kind, st) };
+}
+
 /** Apply the outcome of one concept's review to its memory model. */
-async function applyReview(topic: Topic, user: User, conceptId: string, item: Item, st: RunState): Promise<string> {
+async function applyReview(topic: Topic, user: User, conceptId: string, item: Item, st: RunState, forced?: Rating): Promise<string> {
   const c = await db.concept.findUniqueOrThrow({ where: { id: conceptId } });
   const now = nowFor(user);
   const today = todayFor(user);
-  const rating = rateReview(item.attempts);
-  const card = schedule(cardOf(c), rating as Rating, now, daysToDeadline(topic, today));
+  const rating = forced ?? rateReview(item.attempts);
+  // The first recall, on the day it falls due (the day after learning), is the most valuable review there is.
+  if (c.reps === 1 && c.lapses === 0 && c.due && localDate(c.due, user.timezone) === today) {
+    await awardXp(user, topic.id, 3, "DAY1_RECALL");
+    st.xp += 3;
+    if ((await db.xpEvent.count({ where: { userId: user.id, reason: "DAY1_RECALL" } })) >= 5 && (await grantBadge(user, "slept-on-it"))) st.badges.push("slept-on-it");
+  }
+  let card = schedule(cardOf(c), rating as Rating, now, daysToDeadline(topic, today), retainGoalOf(topic.retainGoal));
   const againStreak = rating === 1 ? c.againStreak + 1 : 0;
   let status = c.status;
   const target = targetFor(topic);
-  const mastered = rating >= 3 && isMastered({ pKnown: c.pKnown, reps: card.reps, stability: card.stability }, target);
+  const gapDays = c.lastReview ? (now.getTime() - c.lastReview.getTime()) / 86400000 + 0.5 : 0; // +0.5: a morning review after an evening one still counts as the next day
+  const mastered = rating >= 3 && isMastered({ pKnown: c.pKnown, reps: card.reps, stability: card.stability, gapDays }, target, provenGapFor(topic));
+  // Long gaps are for upkeep. Until a concept is mastered it comes back within the proven gap.
+  if (!mastered && c.status !== "MASTERED" && card.scheduledDays > provenGapFor(topic)) card = schedule(cardOf(c), rating as Rating, now, daysToDeadline(topic, today), retainGoalOf(topic.retainGoal), provenGapFor(topic));
   if (rating === 1) status = againStreak >= 2 ? "LEARNING" : "REVIEWING";
   else if (mastered) status = "MASTERED";
   else if (status !== "MASTERED") status = "REVIEWING";
@@ -339,7 +452,7 @@ async function completeRun(topic: Topic, userIn: User, runId: string) {
       item.passed = passed;
       item.rating = rating;
       if (passed) {
-        const card = schedule(cardOf(c), rating as Rating, now, daysToDeadline(topic, today));
+        const card = schedule(cardOf(c), rating as Rating, now, daysToDeadline(topic, today), retainGoalOf(topic.retainGoal));
         await db.concept.update({ where: { id: c.id }, data: { ...cardData(card), status: "REVIEWING", againStreak: 0, remainingFraction: 0, learnedAt: c.learnedAt ?? now } });
         await db.reviewLog.create({ data: { topicId: topic.id, conceptId: c.id, rating, stability: card.stability, scheduledDays: card.scheduledDays, reviewedAt: now } });
         item.nextDue = localDate(card.due, user.timezone);

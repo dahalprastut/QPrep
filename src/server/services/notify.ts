@@ -66,7 +66,8 @@ export async function tick(user: User): Promise<string | null> {
   }
   if (inQuietHours(nowMin, user.quietStartMin, user.quietEndMin)) return null;
 
-  const topics = await db.topic.findMany({ where: { userId: user.id, status: "ACTIVE" } });
+  // Completed quests are included: their upkeep reviews still need a nudge.
+  const topics = await db.topic.findMany({ where: { userId: user.id, status: { in: ["ACTIVE", "COMPLETED"] } } });
   if (!topics.length) return null;
   const list: NotifyTopic[] = [];
   for (const t of topics) {
@@ -81,7 +82,10 @@ export async function tick(user: User): Promise<string | null> {
     }
     const learn = todays.find((x) => x.type === "LEARN" || x.type === "RELEARN");
     const name = learn ? (await db.concept.findUnique({ where: { id: j<string[]>(learn.conceptIdsJson, [])[0] } }))?.name ?? null : null;
-    list.push({ id: t.id, title: t.title, emoji: t.emoji, preferredStartMin: t.preferredStartMin, pendingTasks: todays.length, pendingReviewConcepts: todays.filter((x) => x.type === "REVIEW").reduce((s, x) => s + j<string[]>(x.conceptIdsJson, []).length, 0), pendingMinutes: todays.reduce((s, x) => s + x.estMinutes, 0), nextConceptName: name, missedStudyDays: missed });
+    // First recalls: concepts learned but never reviewed yet. Forgetting is steepest in the first day.
+    const reviewIds = todays.filter((x) => x.type === "REVIEW").flatMap((x) => j<string[]>(x.conceptIdsJson, []));
+    const firsts = reviewIds.length ? await db.concept.findMany({ where: { id: { in: reviewIds }, reps: 1, lapses: 0 }, select: { name: true }, orderBy: { ordinal: "asc" } }) : [];
+    list.push({ id: t.id, title: t.title, emoji: t.emoji, preferredStartMin: t.preferredStartMin, pendingTasks: todays.length, pendingReviewConcepts: reviewIds.length, pendingMinutes: todays.reduce((s, x) => s + x.estMinutes, 0), nextConceptName: name, missedStudyDays: missed, day1Reviews: firsts.length, day1Name: firsts[0]?.name ?? null, daysToDeadline: t.deadline ? diffDays(today, t.deadline) : null });
   }
   const sent = (await db.notification.findMany({ where: { userId: user.id, type: { in: NUDGES }, sentAt: { gt: new Date(now.getTime() - 36 * 3600000) } } })).filter((n) => localDate(n.sentAt, user.timezone) === today);
   const lastAttempt = await db.attempt.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });

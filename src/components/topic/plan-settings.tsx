@@ -50,7 +50,7 @@ export function PlanSettings({ topicId, today, initial }: { topicId: string; tod
             ))}
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
-            {[15, 30, 45, 60].map((m) => <button key={m} type="button" className="btn btn-ghost btn-sm" onClick={() => setAvail(avail.map((v) => (v > 0 ? m : 0)))}>{m} min on study days</button>)}
+            {[15, 30, 45, 60].map((m) => <button key={m} type="button" aria-pressed={avail.some((v) => v > 0) && avail.filter((v) => v > 0).every((v) => v === m)} className="choice btn btn-sm" onClick={() => setAvail(avail.map((v) => (v > 0 ? m : 0)))}>{m} min on study days</button>)}
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

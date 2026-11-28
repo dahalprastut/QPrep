@@ -169,6 +169,44 @@ h3 {
     font-size: 1.05rem;
     border-radius: 16px;
   }
+  /* One look for anything you pick from a set: outlined when off, solid primary when chosen. */
+  .choice {
+    border: 1.5px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .choice:hover:not(:disabled):not([aria-pressed="true"]):not([aria-checked="true"]) {
+    background: var(--card-2);
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
+  }
+  .choice:disabled {
+    cursor: not-allowed;
+  }
+  .choice[aria-pressed="true"],
+  .choice[aria-checked="true"] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+  }
+  .choice .choice-sub {
+    color: var(--muted);
+  }
+  .choice .choice-icon {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+  .choice[aria-pressed="true"] .choice-sub,
+  .choice[aria-checked="true"] .choice-sub {
+    color: color-mix(in srgb, var(--on-primary) 85%, transparent);
+  }
+  .choice[aria-pressed="true"] .choice-icon,
+  .choice[aria-checked="true"] .choice-icon,
+  .choice[aria-checked="true"] code {
+    background: color-mix(in srgb, var(--on-primary) 20%, transparent);
+    color: var(--on-primary);
+  }
   .chip {
     display: inline-flex;
     align-items: center;

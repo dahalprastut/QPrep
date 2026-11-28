@@ -1,6 +1,6 @@
 # QPrep
 
-Product spec and research: `docs/BUILD_PLAN.md`. Where the build differs from it: `docs/DECISIONS.md`. Setup: `README.md`.
+Product spec and research: `docs/BUILD_PLAN.md`. Where the build differs from it: `docs/DECISIONS.md`. The learning method and its evidence: `docs/research/how-to-learn-and-remember.html` (mapped to the code in `docs/DECISIONS.md`). Setup: `README.md`.
 
 Stack: Next.js 16 (App Router, Cache Components off), TypeScript, Tailwind v4, Prisma + SQLite, ts-fsrs.
 This Next.js version differs from older ones: check `node_modules/next/dist/docs/` before using an unfamiliar API.

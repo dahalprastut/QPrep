@@ -167,3 +167,50 @@ function splitLong(text: string, maxWords: number): string[] {
   if (cur.length) out.push(cur.join(" "));
   return out;
 }
+
+export const chapterWords = (c: Chapter) => c.sections.reduce((s, x) => s + x.paras.reduce((a, p) => a + p.text.split(/\s+/).length, 0), 0);
+
+/**
+ * Groups consecutive chapters into quest-sized pieces: chapters are added until the next one would pass `maxWords`.
+ * A chapter is never cut, so one long chapter becomes a quest on its own. A short tail joins the previous group.
+ */
+export function groupChapters(chapters: Chapter[], maxWords: number, minTailWords = 0): Chapter[][] {
+  const groups: Chapter[][] = [];
+  let cur: Chapter[] = [];
+  let w = 0;
+  for (const c of chapters) {
+    const n = chapterWords(c);
+    if (cur.length && w + n > maxWords) {
+      groups.push(cur);
+      cur = [];
+      w = 0;
+    }
+    cur.push(c);
+    w += n;
+  }
+  if (cur.length) groups.push(cur);
+  if (groups.length > 1 && groups[groups.length - 1].reduce((s, c) => s + chapterWords(c), 0) < minTailWords) groups[groups.length - 2].push(...groups.pop()!);
+  return groups;
+}
+
+const short = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+export const groupTitle = (g: Chapter[]) => (g.length === 1 ? short(g[0].title, 80) : `${short(g[0].title, 36)} → ${short(g[g.length - 1].title, 36)}`);
+
+/** Packs items into consecutive windows whose total size stays under `max` (an oversized item gets its own window). */
+export function windowsOf<T>(items: T[], size: (x: T) => number, max: number): T[][] {
+  const out: T[][] = [];
+  let cur: T[] = [];
+  let n = 0;
+  for (const it of items) {
+    const k = size(it);
+    if (cur.length && n + k > max) {
+      out.push(cur);
+      cur = [];
+      n = 0;
+    }
+    cur.push(it);
+    n += k;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}

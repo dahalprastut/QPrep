@@ -9,7 +9,7 @@ import { hashPassword } from "../src/server/auth-lite";
 import { runIngestion } from "../src/server/ingestion/pipeline";
 import { startDiagnostic, diagnosticView, answerDiagnostic, acceptPlan, latestReport } from "../src/server/services/diagnostic";
 import { ensureFresh, progressOf } from "../src/server/services/plan";
-import { startTask, submitReport, runView, answerRun } from "../src/server/services/learn";
+import { startTask, submitReport, runView, answerRun, checkRecall, answerRecall } from "../src/server/services/learn";
 import { tick } from "../src/server/services/notify";
 import { todayFor } from "../src/server/clock";
 import { addDays } from "../src/lib/dates";
@@ -62,11 +62,21 @@ async function main() {
         let { url } = await startTask(topic, user, task.id);
         if (url.includes("/study/")) {
           const sid = url.split("/study/")[1];
-          ({ url } = await submitReport(topic, user, sid, { minutes: task.estMinutes, coveragePct: 100, difficulty: 3, confidence: 4, notes: day === 0 ? "First note" : "" }));
+          // Step 2-3 of the method: explain it from memory, then check it against the key points.
+          const study = await db.studySession.findUniqueOrThrow({ where: { id: sid } });
+          const check = await checkRecall(topic, study.conceptId, "An explanation written from memory, in my own words.");
+          const covered = check.points.filter(() => rand() < accuracy).length;
+          ({ url } = await submitReport(topic, user, sid, { minutes: task.estMinutes, coveragePct: 100, difficulty: 3, confidence: 4, notes: "", recall: { text: "An explanation written from memory, in my own words.", covered, total: check.points.length } }));
         }
         const runId = url.split("/quiz/")[1];
         for (let k = 0; k < 60 && runId; k++) {
           const v = await runView(topic, runId);
+          if (v?.recall) {
+            // A review answered by explaining the concept from memory.
+            const check = await checkRecall(topic, v.recall.conceptId, "What I remember about this idea.");
+            await answerRecall(topic, user, runId, { conceptId: v.recall.conceptId, text: "What I remember about this idea.", covered: check.points.filter(() => rand() < accuracy).length, total: check.points.length, latencyMs: 40000 });
+            continue;
+          }
           if (!v || !v.question) break;
           const q = await db.question.findUniqueOrThrow({ where: { id: v.question.id } });
           const right = rand() < accuracy;

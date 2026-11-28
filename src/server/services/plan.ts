@@ -2,7 +2,7 @@ import type { Concept, Milestone, Topic, User } from "@prisma/client";
 import { db, j } from "../db";
 import { nowFor, todayFor } from "../clock";
 import { plan, estimate, budgetFor, type PConcept, type PlannerInput, type Estimate } from "../engine/planner";
-import { conceptProgress, targetStability, retrievability } from "../engine/srs";
+import { conceptProgress, targetStability, retrievability, retainGoalOf, provenGap } from "../engine/srs";
 import { CFG } from "../engine/config";
 import { generateQuests, streakOnDayEnd } from "../engine/gamification";
 import { addDays, diffDays, localDate } from "@/lib/dates";
@@ -10,7 +10,20 @@ import { grantBadge, awardXp } from "./game";
 
 export const inScope = (topic: Pick<Topic, "scope">, c: Pick<Concept, "isCore" | "isFocus">) => topic.scope !== "CORE" || c.isCore || c.isFocus;
 export const targetFor = (topic: Pick<Topic, "startDate" | "deadline">) => targetStability(topic.deadline ? Math.max(1, diffDays(topic.startDate, topic.deadline)) : null);
+export const provenGapFor = (topic: Pick<Topic, "startDate" | "deadline">) => provenGap(topic.deadline ? Math.max(1, diffDays(topic.startDate, topic.deadline)) : null);
 export const daysToDeadline = (topic: Pick<Topic, "deadline">, today: string) => (topic.deadline ? diffDays(today, topic.deadline) : null);
+/**
+ * Until when mastered concepts stay in the review rota. Dropping an item from testing after it has been recalled
+ * once is the classic mistake, so reviews continue for as long as the learner said the knowledge has to last.
+ */
+export function maintainUntil(topic: Pick<Topic, "retainGoal" | "deadline" | "completedAt">, today: string, tz: string): string | null {
+  const goal = retainGoalOf(topic.retainGoal);
+  if (goal === "EXAM") return topic.deadline;
+  if (goal === "YEARS") return addDays(today, CFG.srs.retainDays.YEARS);
+  const done = topic.completedAt ? localDate(topic.completedAt, tz) : today;
+  const anchor = topic.deadline && topic.deadline > done ? topic.deadline : done;
+  return addDays(anchor, CFG.srs.retainDays.MONTHS);
+}
 
 export function progressOf(topic: Pick<Topic, "scope" | "startDate" | "deadline">, concepts: Concept[]) {
   const scoped = concepts.filter((c) => inScope(topic, c));
@@ -85,6 +98,8 @@ export async function plannerInput(topic: Topic, user: User, over: Partial<Plann
     concepts: concepts.map((c) => toPConcept(topic, c, ms, user.timezone, today)),
     milestones: milestones.map((m) => ({ id: m.id, ordinal: m.ordinal, bossStatus: m.bossStatus, blockedToday: bossToday.has(m.id) })),
     paceFactor: topic.paceFactor,
+    retain: retainGoalOf(topic.retainGoal),
+    maintainUntil: maintainUntil(topic, today, user.timezone),
     usedMinutesToday: todays.filter((t) => t.status === "DONE").reduce((s, t) => s + t.estMinutes, 0),
     lockedToday: todays.filter((t) => t.status === "IN_PROGRESS").map((t) => ({ type: t.type, conceptIds: j<string[]>(t.conceptIdsJson, []), milestoneId: t.milestoneId, estMinutes: t.estMinutes, fraction: t.fraction })),
     ...over,

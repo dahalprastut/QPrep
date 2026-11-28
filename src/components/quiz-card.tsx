@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, X, HelpCircle, BookOpen } from "lucide-react";
+import { Check, X, HelpCircle, BookOpen, Eye } from "lucide-react";
 import { Markdown } from "./markdown";
 import { sfx } from "@/lib/fx";
 
@@ -18,9 +18,13 @@ const CONF = [
 /**
  * One question at a time. Pick an option, then say how sure you are (that tap submits).
  * In "silent" mode (the skill check) no correctness is shown — nothing is taught during the diagnostic.
+ *
+ * With `recallFirst` the choices stay hidden until the learner has tried to answer from memory: recalling an
+ * answer strengthens memory more than recognising it in a list.
  */
-export function QuizCard({ question, silent = false, sounds = true, onAnswer, onNext, chipLabel }: { question: QView; silent?: boolean; sounds?: boolean; onAnswer: (a: AnswerPayload) => Promise<Feedback | null>; onNext: () => void; chipLabel?: string }) {
+export function QuizCard({ question, silent = false, sounds = true, onAnswer, onNext, chipLabel, recallFirst = false }: { question: QView; silent?: boolean; sounds?: boolean; onAnswer: (a: AnswerPayload) => Promise<Feedback | null>; onNext: () => void; chipLabel?: string; recallFirst?: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState(!recallFirst);
   const [busy, setBusy] = useState(false);
   const [fb, setFb] = useState<Feedback | null>(null);
   const shownAt = useRef(0);
@@ -56,6 +60,13 @@ export function QuizCard({ question, silent = false, sounds = true, onAnswer, on
         if (e.key === "Enter") onNext();
         return;
       }
+      if (!revealed) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setRevealed(true);
+        } else if (e.key.toLowerCase() === "i") submit(null, true);
+        return;
+      }
       const n = Number(e.key);
       if (n >= 1 && n <= question.options.length) setSelected(question.options[n - 1].id);
       else if (e.key === "Enter" && selected) submit(2);
@@ -63,7 +74,7 @@ export function QuizCard({ question, silent = false, sounds = true, onAnswer, on
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [fb, onNext, question.options, selected, submit]);
+  }, [fb, onNext, question.options, selected, submit, revealed]);
 
   return (
     <div className="card anim-up p-5 sm:p-7" key={question.id} data-qid={question.id}>
@@ -72,14 +83,27 @@ export function QuizCard({ question, silent = false, sounds = true, onAnswer, on
         <span className="chip" title="Difficulty">{"●".repeat(question.difficulty)}{"○".repeat(3 - question.difficulty)}</span>
       </div>
       <Markdown className="text-lg font-semibold leading-snug">{question.stem}</Markdown>
+      {!revealed && !fb && (
+        <div className="anim-up mt-5 rounded-2xl bg-primary-soft p-4">
+          <p className="font-extrabold">Answer from memory first</p>
+          <p className="text-sm text-muted">Say it, or type it. Then look at the choices. Pulling the answer out yourself is what makes it last.</p>
+          <label className="sr-only" htmlFor={`recall-${question.id}`}>Your answer from memory (optional)</label>
+          <input id={`recall-${question.id}`} className="input mt-3" placeholder="My answer… (optional)" autoComplete="off" onKeyDown={(e) => { if (e.key === "Enter") setRevealed(true); }} />
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className="btn btn-primary" onClick={() => { shownAt.current = shownAt.current || Date.now(); setRevealed(true); }}><Eye size={16} /> Show the choices</button>
+            <button type="button" disabled={busy} onClick={() => submit(null, true)} className="btn btn-ghost"><HelpCircle size={15} /> I don&apos;t know yet</button>
+          </div>
+        </div>
+      )}
+      {(revealed || fb) && (
       <div className="mt-5 grid gap-2.5" role="radiogroup" aria-label="Answer options">
         {question.options.map((o, i) => {
           const isCorrect = fb && o.id === fb.correctOptionId;
           const isWrongPick = fb && !fb.correct && o.id === selected;
-          const cls = isCorrect ? "border-success bg-success-soft" : isWrongPick ? "border-danger bg-danger-soft" : selected === o.id ? "border-primary bg-primary-soft" : "border-line hover:bg-card2";
+          const cls = isCorrect ? "border-success bg-success-soft" : isWrongPick ? "border-danger bg-danger-soft" : "choice";
           return (
             <button key={o.id} type="button" role="radio" aria-checked={selected === o.id} disabled={!!fb || busy} onClick={() => { setSelected(o.id); sfx("tap", sounds); }} className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition ${cls} ${fb && !isCorrect && !isWrongPick ? "opacity-60" : ""}`}>
-              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-sm font-extrabold ${isCorrect ? "bg-success text-white" : isWrongPick ? "bg-danger text-white" : selected === o.id ? "bg-primary text-on-primary" : "bg-card2 text-muted"}`}>
+              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-sm font-extrabold ${isCorrect ? "bg-success text-white" : isWrongPick ? "bg-danger text-white" : "choice-icon"}`}>
                 {isCorrect ? <Check size={16} /> : isWrongPick ? <X size={16} /> : i + 1}
               </span>
               <Markdown className="flex-1 [&_p]:m-0">{o.text}</Markdown>
@@ -87,8 +111,9 @@ export function QuizCard({ question, silent = false, sounds = true, onAnswer, on
           );
         })}
       </div>
+      )}
 
-      {!fb && (
+      {!fb && revealed && (
         <div className="mt-5 min-h-24">
           {selected ? (
             <div className="anim-up">

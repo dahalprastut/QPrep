@@ -111,6 +111,25 @@ export function mockExtract(chapterTitle: string, chunks: ChunkIn[], focusAreas:
   });
 }
 
+/** What a from-memory explanation of a concept should contain: its summary plus the defining sentences. */
+export function mockKeyPoints(summary: string, text: string, max = 4): string[] {
+  const ok = (x: string) => {
+    const w = x.split(/\s+/).length;
+    // Set-ups of examples ("Let A be…", "Suppose…") are not ideas to recall.
+    return w >= 6 && w <= 40 && !/[?:]$/.test(x) && !/^(let|suppose|consider|for example|for instance|imagine|draw|take)\b/i.test(x);
+  };
+  const body = sentences(text).filter(ok);
+  const defining = body.filter((x) => /\b(is|are|means|called|defined|rule|always|never|must|equals?|because)\b/i.test(x));
+  const out: string[] = [];
+  for (const x of [...sentences(summary), ...defining, ...body]) {
+    const k = x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 48);
+    if (!k || out.some((o) => o.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 48) === k)) continue;
+    out.push(clip(x, 220));
+    if (out.length >= max) break;
+  }
+  return out.length ? out : [clip(summary, 220)];
+}
+
 export function mockQuestions(
   concept: { key: string; name: string; summary: string },
   chunks: ChunkIn[],
@@ -196,10 +215,12 @@ export function mockGuide(concept: { name: string; summary: string }, chunks: Ch
   const terms = keyTerms(text, 6);
   return [
     `### The core idea\n${concept.summary}`,
+    `### Why is it true?\nBefore reading on, answer in your own words: *why* does **${concept.name}** work this way, and how does it connect to something you already know? Explaining the reason is what makes it stick.`,
     key.length ? `### Key points\n${key.map((s) => `- ${s}`).join("\n")}` : "",
     terms.length ? `### Words to know\n${terms.map((t) => `\`${t}\``).join(" · ")}` : "",
     example ? `### An example from your material\n> ${example}` : "",
     misconceptions.length ? `### Watch out for\n${misconceptions.map((m) => `- ${m}`).join("\n")}` : "",
-    `### Check yourself\n- Close the page and explain **${concept.name}** in your own words.\n- Why does it work that way? What would go wrong if you ignored it?`,
+    `### Picture it\nSketch it on paper: a quick diagram, table or timeline of **${concept.name}** that you draw yourself. Words plus your own picture give your memory two ways back in.`,
+    `### Now close this and recall\n- Explain **${concept.name}** from memory, as if teaching a beginner.\n- What would go wrong if you ignored it?`,
   ].filter(Boolean).join("\n\n");
 }

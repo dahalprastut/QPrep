@@ -1,7 +1,7 @@
 import type { Topic, User, Question, Concept, TutorSession } from "@prisma/client";
 import { db, j } from "../db";
 import { nowFor } from "../clock";
-import { streamChat, callJson, isMock } from "../llm/gateway";
+import { streamChat, callJson, aiStatus } from "../llm/gateway";
 import { tutorSystem, tutorAssessPrompt, type TutorAssessment } from "../llm/prompts";
 import { keyTerms, sentences, type ChunkIn } from "../llm/mock";
 import { studyEvidence } from "../engine/mastery";
@@ -133,10 +133,10 @@ export async function* tutorTurn(topic: Topic, user: User, sessionId: string, in
   }
   let full = "";
   let mockState: MockState | null = null;
-  if (isMock()) {
+  if ((await aiStatus(user.id)).mode === "mock") {
     const r = await mockReply(session, concept, start ? null : userText, input.hint ? hintLevel : null);
     mockState = r.state;
-    for await (const piece of streamChat({ purpose: "TUTOR", system: "", messages: [], mock: () => r.text })) {
+    for await (const piece of streamChat({ purpose: "TUTOR", system: "", messages: [], forceMock: true, mock: () => r.text })) {
       full += piece;
       yield piece;
     }

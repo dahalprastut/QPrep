@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>How to Learn and Remember</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #fbfaf7;
+        --bg-raised: #ffffff;
+        --bg-sunken: #f1efe9;
+        --ink: #1c1a17;
+        --ink-2: #4c4741;
+        --ink-3: #7d766c;
+        --line: #ddd8ce;
+        --line-strong: #c9c2b4;
+        --accent: #b3401e;
+        --accent-ink: #93320f;
+        --accent-soft: #f7e8e1;
+        --teal: #14655f;
+        --teal-soft: #e2efed;
+        --gold: #8a6414;
+        --gold-soft: #f5ecd4;
+        --good: #14655f;
+        --warn: #8a6414;
+        --shadow: 0 1px 2px rgba(28,26,23,.05), 0 8px 24px -12px rgba(28,26,23,.12);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141311;
+          --bg-raised: #1d1c19;
+          --bg-sunken: #100f0e;
+          --ink: #ece8e0;
+          --ink-2: #c4beb2;
+          --ink-3: #98917f;
+          --line: #33302a;
+          --line-strong: #4a463c;
+          --accent: #e07a52;
+          --accent-ink: #eda183;
+          --accent-soft: #38231b;
+          --teal: #5db8ae;
+          --teal-soft: #1d2f2c;
+          --gold: #d9b45c;
+          --gold-soft: #332b16;
+          --good: #5db8ae;
+          --warn: #d9b45c;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.5);
+          color-scheme: dark;
+        }
+      }
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "IBM Plex Sans", system-ui, sans-serif;
+        font-size: 17px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+      h1, h2, h3, .serif { font-family: "Newsreader", Georgia, serif; }
+      h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.12; font-weight: 600; margin: 0 0 .5em; letter-spacing: -0.01em; }
+      h3 { font-size: 1.35rem; line-height: 1.25; font-weight: 600; margin: 0 0 .4em; }
+      p { margin: 0 0 1em; }
+      a { color: var(--accent-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+      a:hover { text-decoration-thickness: 2px; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+      sup.cite { font-size: .68em; font-weight: 600; }
+      sup.cite a { color: var(--accent-ink); text-decoration: none; padding: 2px 1px; }
+      sup.cite a:hover { text-decoration: underline; }
+
+      /* ---------- Hero ---------- */
+      .hero { padding: 56px 0 8px; }
+      .hero-rule { border: 0; border-top: 3px solid var(--ink); margin: 0 0 28px; }
+      .hero h1 { font-size: clamp(2.6rem, 7.5vw, 4.6rem); line-height: 1.02; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 20px; max-width: 13ch; }
+      .hero h1 em { font-style: italic; color: var(--accent); }
+      .hero .lede { font-size: clamp(1.08rem, 2.4vw, 1.3rem); line-height: 1.55; color: var(--ink-2); max-width: 62ch; margin-bottom: 14px; }
+      .hero .lede strong { color: var(--ink); }
+      .hero-meta { font-family: "IBM Plex Mono", monospace; font-size: .8rem; color: var(--ink-3); margin: 18px 0 34px; }
+      .stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+      .stat { padding: 20px 18px 18px; }
+      .stat + .stat { border-left: 1px solid var(--line); }
+      .stat .num { font-family: "Newsreader", serif; font-size: clamp(1.9rem, 4.5vw, 2.7rem); font-weight: 600; line-height: 1; display: block; }
+      .stat .num small { font-size: .45em; font-weight: 500; color: var(--ink-3); }
+      .stat .lbl { font-size: .86rem; color: var(--ink-2); line-height: 1.45; display: block; margin-top: 8px; }
+      .stat .src { font-family: "IBM Plex Mono", monospace; font-size: .7rem; color: var(--ink-3); display: block; margin-top: 6px; }
+
+      /* ---------- TOC ---------- */
+      nav.toc { display: flex; flex-wrap: wrap; gap: 8px; padding: 26px 0 6px; }
+      nav.toc a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 4px 14px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); text-decoration: none; font-size: .9rem; font-weight: 500; background: var(--bg-raised); }
+      nav.toc a:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+      /* ---------- Sections ---------- */
+      section { padding: 52px 0 8px; }
+      .sec-head { border-top: 1px solid var(--line-strong); padding-top: 26px; margin-bottom: 8px; }
+      .sec-num { font-family: "IBM Plex Mono", monospace; font-size: .8rem; color: var(--accent); font-weight: 600; display: block; margin-bottom: 8px; }
+      .sec-intro { color: var(--ink-2); max-width: 68ch; font-size: 1.02rem; }
+      .sec-intro strong { color: var(--ink); }
+
+      /* ---------- Big two ---------- */
+      .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 26px 0 8px; }
+      .duo-card { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; padding: 26px 26px 20px; box-shadow: var(--shadow); }
+      .duo-card .tag { font-family: "IBM Plex Mono", monospace; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--teal); background: var(--teal-soft); display: inline-block; padding: 3px 9px; border-radius: 4px; margin-bottom: 14px; }
+      .duo-card h3 { font-size: 1.6rem; }
+      .duo-card p { color: var(--ink-2); font-size: .97rem; }
+      .duo-card p strong { color: var(--ink); }
+      .howto { margin: 14px 0 4px; padding: 0; list-style: none; }
+      .howto li { padding: 7px 0 7px 26px; position: relative; font-size: .95rem; border-top: 1px dashed var(--line); }
+      .howto li::before { content: "→"; position: absolute; left: 2px; color: var(--accent); font-weight: 600; }
+      .effect { display: flex; align-items: baseline; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+      .effect .g { font-family: "Newsreader", serif; font-size: 1.7rem; font-weight: 600; }
+      .effect .g-lbl { font-size: .82rem; color: var(--ink-3); line-height: 1.4; }
+
+      /* mini bar chart */
+      .minichart { margin: 22px 0 6px; background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; padding: 24px 26px; box-shadow: var(--shadow); }
+      .minichart h4 { font-family: "IBM Plex Sans", sans-serif; font-size: .95rem; font-weight: 600; margin: 0 0 4px; }
+      .minichart .sub { font-size: .86rem; color: var(--ink-3); margin-bottom: 18px; }
+      .bar-row { display: grid; grid-template-columns: 210px 1fr 74px; align-items: center; gap: 12px; margin: 10px 0; }
+      .bar-row .bl { font-size: .9rem; line-height: 1.35; }
+      .bar-track { background: var(--bg-sunken); border-radius: 4px; height: 26px; overflow: hidden; }
+      .bar-fill { height: 100%; border-radius: 4px; }
+      .bar-fill.a { background: var(--teal); }
+      .bar-fill.b { background: var(--accent); }
+      .bar-row .bv { font-family: "IBM Plex Mono", monospace; font-size: .95rem; font-weight: 600; text-align: right; }
+      .chart-note { font-size: .82rem; color: var(--ink-3); margin-top: 14px; }
+
+      /* ---------- Ranked techniques ---------- */
+      .rank-list { margin: 24px 0 0; border-top: 1px solid var(--line-strong); }
+      .rank-item { display: grid; grid-template-columns: 64px 1fr; gap: 6px 18px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+      .rank-no { font-family: "Newsreader", serif; font-size: 2.2rem; font-weight: 600; color: var(--ink-3); line-height: 1; padding-top: 2px; }
+      .rank-item.tie .rank-no { color: var(--accent); }
+      .rank-main h3 { display: inline; font-size: 1.45rem; }
+      .badge { display: inline-block; vertical-align: 3px; margin-left: 10px; font-family: "IBM Plex Mono", monospace; font-size: .68rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; }
+      .badge.high { background: var(--teal-soft); color: var(--teal); }
+      .badge.mod { background: var(--gold-soft); color: var(--gold); }
+      .badge.low { background: var(--accent-soft); color: var(--accent-ink); }
+      .rank-main p { color: var(--ink-2); font-size: .97rem; max-width: 72ch; margin-top: 6px; }
+      .rank-main p strong { color: var(--ink); }
+      .rank-facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 10px; font-size: .86rem; }
+      .rank-facts .fact b { font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+      .rank-facts .fact span { color: var(--ink-3); }
+      .caveat { font-size: .9rem; color: var(--ink-2); background: var(--bg-sunken); border-radius: 8px; padding: 12px 16px; margin-top: 12px; max-width: 72ch; }
+      .caveat b { color: var(--ink); }
+
+      /* ---------- Curve / charts ---------- */
+      .chart-card { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; padding: 26px; box-shadow: var(--shadow); margin: 24px 0; }
+      .chart-card h4 { font-family: "IBM Plex Sans", sans-serif; font-size: 1rem; font-weight: 600; margin: 0 0 4px; }
+      .chart-card .sub { font-size: .88rem; color: var(--ink-3); margin-bottom: 10px; }
+      .chart-card svg { width: 100%; height: auto; display: block; }
+      .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: .85rem; margin: 10px 0 4px; }
+      .legend .sw { display: inline-block; width: 22px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 7px; }
+      .toggle-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+      .toggle-row button { font: inherit; font-size: .9rem; font-weight: 500; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); cursor: pointer; }
+      .toggle-row button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+      /* ---------- Schedule ---------- */
+      .timeline { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; margin: 26px 0 10px; }
+      .tl-step { position: relative; padding: 0 10px 0 0; }
+      .tl-step::before { content: ""; position: absolute; top: 7px; left: 14px; right: -4px; border-top: 2px solid var(--line-strong); }
+      .tl-step:last-child::before { display: none; }
+      .tl-dot { width: 15px; height: 15px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--line-strong); position: relative; z-index: 1; margin-bottom: 12px; }
+      .tl-step:first-child .tl-dot { background: var(--teal); }
+      .tl-when { font-family: "IBM Plex Mono", monospace; font-size: .8rem; font-weight: 600; display: block; }
+      .tl-what { font-size: .85rem; color: var(--ink-2); line-height: 1.45; display: block; margin-top: 4px; }
+      table.data { width: 100%; border-collapse: collapse; margin: 18px 0 8px; font-size: .95rem; }
+      table.data th { text-align: left; font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; padding: 10px 12px; border-bottom: 2px solid var(--line-strong); }
+      table.data td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      table.data td.num { font-family: "IBM Plex Mono", monospace; font-weight: 600; white-space: nowrap; }
+      .planner { background: var(--bg-sunken); border-radius: 12px; padding: 26px; margin: 28px 0 8px; }
+      .planner h3 { font-size: 1.4rem; }
+      .planner .goal-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+      .planner .goal-btns button { font: inherit; font-size: .92rem; font-weight: 500; padding: 7px 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--ink); cursor: pointer; }
+      .planner .goal-btns button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+      @media (prefers-color-scheme: dark) { .planner .goal-btns button[aria-pressed="true"] { color: #1c1a17; } }
+      .plan-out { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; }
+      .plan-out .anchor { font-size: 1rem; margin-bottom: 12px; }
+      .plan-out .anchor b { font-family: "IBM Plex Mono", monospace; }
+      .plan-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+      .plan-chip { font-family: "IBM Plex Mono", monospace; font-size: .85rem; font-weight: 600; background: var(--teal-soft); color: var(--teal); border-radius: 6px; padding: 6px 12px; }
+      .plan-chip small { display: block; font-family: "IBM Plex Sans", sans-serif; font-weight: 400; font-size: .72rem; color: var(--ink-2); }
+      .plan-note { font-size: .86rem; color: var(--ink-3); margin: 0; }
+      .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0 4px; }
+      .rule { border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; background: var(--bg-raised); font-size: .94rem; }
+      .rule b { display: block; margin-bottom: 4px; }
+      .rule p { color: var(--ink-2); margin: 0; font-size: .92rem; }
+
+      /* ---------- Brain ---------- */
+      .mech-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0 6px; }
+      .mech { border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; background: var(--bg-raised); }
+      .mech .m-num { font-family: "IBM Plex Mono", monospace; font-size: .75rem; font-weight: 600; color: var(--accent); display: block; margin-bottom: 8px; }
+      .mech h3 { font-size: 1.25rem; }
+      .mech p { font-size: .94rem; color: var(--ink-2); margin: 0; }
+      .mech p strong { color: var(--ink); }
+      .mech .src { font-family: "IBM Plex Mono", monospace; font-size: .72rem; color: var(--ink-3); display: block; margin-top: 12px; }
+      .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; padding: 20px 24px; margin: 26px 0; }
+      .callout h3 { font-size: 1.3rem; }
+      .callout p { margin: 0; color: var(--ink-2); font-size: .97rem; }
+      .callout p strong { color: var(--ink); }
+      .callout.teal { border-left-color: var(--teal); background: var(--teal-soft); }
+
+      /* ---------- Protocol ---------- */
+      .steps { counter-reset: step; margin: 24px 0 0; padding: 0; list-style: none; }
+      .steps li { display: grid; grid-template-columns: 46px 1fr; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+      .steps li::before { counter-increment: step; content: counter(step); font-family: "Newsreader", serif; font-size: 1.6rem; font-weight: 600; width: 42px; height: 42px; border: 1.5px solid var(--ink); border-radius: 50%; display: flex; align-items: center; justify-content: center; line-height: 1; }
+      .steps b { display: block; font-size: 1.02rem; margin-bottom: 2px; }
+      .steps p { margin: 0; color: var(--ink-2); font-size: .95rem; max-width: 70ch; }
+
+      /* ---------- Papers ---------- */
+      .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 6px; }
+      .filters button { font: inherit; font-size: .88rem; font-weight: 500; padding: 6px 15px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--ink); cursor: pointer; }
+      .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .paper-group { margin-top: 26px; }
+      .paper-group > h3 { font-size: 1.15rem; font-family: "IBM Plex Sans", sans-serif; font-weight: 600; border-bottom: 2px solid var(--line-strong); padding-bottom: 8px; margin-bottom: 4px; }
+      .paper { padding: 13px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+      .paper .pn { font-family: "IBM Plex Mono", monospace; font-size: .8rem; color: var(--ink-3); padding-top: 3px; }
+      .paper .pt { font-weight: 600; font-size: .98rem; line-height: 1.4; }
+      .paper .pm { font-size: .88rem; color: var(--ink-2); margin-top: 2px; }
+      .paper .pm em { font-style: italic; }
+      .paper .doi { font-family: "IBM Plex Mono", monospace; font-size: .76rem; word-break: break-all; }
+      .paper .why { font-size: .86rem; color: var(--ink-3); margin-top: 3px; }
+      .paper.hidden { display: none; }
+      .paper-group.hidden { display: none; }
+      .count-note { font-family: "IBM Plex Mono", monospace; font-size: .78rem; color: var(--ink-3); margin-top: 10px; }
+
+      footer { margin-top: 64px; border-top: 3px solid var(--ink); padding: 26px 0 54px; }
+      footer p { font-size: .88rem; color: var(--ink-2); max-width: 72ch; }
+      footer .mono { font-size: .76rem; color: var(--ink-3); }
+
+      @media (max-width: 760px) {
+        body { font-size: 16px; }
+        .stat-strip { grid-template-columns: 1fr; }
+        .stat + .stat { border-left: 0; border-top: 1px solid var(--line); }
+        .duo, .mech-grid, .rules { grid-template-columns: 1fr; }
+        .bar-row { grid-template-columns: 1fr 64px; }
+        .bar-row .bar-track { grid-column: 1 / -1; order: 3; }
+        .timeline { grid-template-columns: 1fr 1fr; gap: 22px 0; }
+        .tl-step::before { display: none; }
+        .rank-item { grid-template-columns: 44px 1fr; }
+        .rank-no { font-size: 1.7rem; }
+        table.data th:nth-child(3), table.data td:nth-child(3) { display: none; }
+        .steps li { grid-template-columns: 40px 1fr; gap: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ================= HERO ================= -->
+      <header class="hero">
+        <hr class="hero-rule" />
+        <h1>Learn it once. <em>Keep it.</em></h1>
+        <p class="lede">Most study time is wasted on methods that feel productive and fade within days. The research is unusually clear about what works instead: <strong>test yourself instead of re-reading, and spread the sessions out</strong>. Those two techniques beat everything else in every major synthesis of the evidence — and neuroscience explains why: effortful recall is what physically rebuilds a memory so it lasts.</p>
+        <p class="lede">This page ranks the proven techniques by effect size, gives you an evidence-based schedule for when to revisit material, explains the brain mechanisms in plain terms, and lists the 33 key papers — every claim cited.</p>
+        <p class="hero-meta">EVIDENCE BASE — Peer-reviewed cognitive psychology &amp; neuroscience · Citations verified against publisher / PubMed records, 28 Nov 2026 · Effect sizes are Hedges' g / Cohen's d (0.2 small · 0.5 medium · 0.8 large)</p>
+        <div class="stat-strip">
+          <div class="stat">
+            <span class="num">0.85<small> d</small></span>
+            <span class="lbl">Effect of <strong>distributed (spaced) practice</strong> — the largest of ten techniques meta-analysed across 242 studies and 169,179 participants</span>
+            <span class="src">DONOGHUE &amp; HATTIE, 2021</span>
+          </div>
+          <div class="stat">
+            <span class="num">0.74<small> d</small></span>
+            <span class="lbl">Effect of <strong>practice testing</strong> in the same synthesis — and g = 0.74 for spaced vs. massed retrieval specifically</span>
+            <span class="src">DONOGHUE &amp; HATTIE, 2021 · LATIMIER ET AL., 2021</span>
+          </div>
+          <div class="stat">
+            <span class="num">80% → 35%</span>
+            <span class="lbl">One-week recall when items stayed in <strong>testing</strong> vs. were dropped from it after one successful recall. Dropping them from <em>study</em> cost nothing.</span>
+            <span class="src">KARPICKE &amp; ROEDIGER, 2008, SCIENCE</span>
+          </div>
+        </div>
+        <nav class="toc" aria-label="On this page">
+          <a href="#techniques">The techniques, ranked</a>
+          <a href="#forgetting">The forgetting curve</a>
+          <a href="#schedule">When to revisit</a>
+          <a href="#brain">Why it works in the brain</a>
+          <a href="#protocol">A session protocol</a>
+          <a href="#papers">The paper list (33)</a>
+        </nav>
+      </header>
+
+      <!-- ================= THE BIG TWO ================= -->
+      <section id="techniques">
+        <div class="sec-head">
+          <span class="sec-num">01 — WHAT WORKS</span>
+          <h2>Two techniques beat everything else</h2>
+          <p class="sec-intro">Dunlosky et al. (2013) reviewed ten popular study techniques and rated only two <strong>"high utility."</strong> A decade later, Donoghue &amp; Hattie (2021) meta-analysed the same ten across 242 studies — the same two came out on top. Combining them — <strong>spaced retrieval</strong> — is stronger than either alone.<sup class="cite"><a href="#p16">[16]</a></sup><sup class="cite"><a href="#p17">[17]</a></sup><sup class="cite"><a href="#p15">[15]</a></sup></p>
+        </div>
+
+        <div class="duo">
+          <article class="duo-card">
+            <span class="tag">High utility · Dunlosky 2013</span>
+            <h3>Retrieval practice</h3>
+            <p>Trying to recall — closed-book quizzes, flashcards you actually answer before flipping, past papers, free-recall "brain dumps" — beats re-exposure of the same material on delayed tests, <strong>even with no feedback</strong>, and even though restudying <em>feels</em> more productive and wins on a test five minutes later.<sup class="cite"><a href="#p3">[3]</a></sup></p>
+            <ul class="howto">
+              <li>Close the book. Write or say everything you can remember first.</li>
+              <li>Then check — feedback raises the effect from g = 0.39 to <strong>g = 0.73</strong>.<sup class="cite"><a href="#p7">[7]</a></sup></li>
+              <li>Keep testing items you've already recalled once — dropping them is the classic mistake (chart below).</li>
+              <li>Recall tests beat recognition tests (multiple choice is weaker than free recall).</li>
+            </ul>
+            <div class="effect">
+              <span class="g">g = 0.51</span>
+              <span class="g-lbl">vs. restudying (Adesope et al., 2017) · g = 0.93 vs. doing nothing · g = 0.67 in real classrooms<sup class="cite"><a href="#p8">[8]</a></sup></span>
+            </div>
+          </article>
+
+          <article class="duo-card">
+            <span class="tag">High utility · Dunlosky 2013</span>
+            <h3>Spaced practice</h3>
+            <p>The same total study time, spread across days, beats massed "cramming" — especially at long delays. Cepeda et al. (2006) synthesised <strong>839 assessments from 317 experiments</strong>; Kang (2016) concluded from hundreds of studies that spacing enhances memory, problem-solving and transfer, and is "feasible and cost-effective."<sup class="cite"><a href="#p10">[10]</a></sup><sup class="cite"><a href="#p14">[14]</a></sup></p>
+            <ul class="howto">
+              <li>Split one 3-hour session into three 1-hour sessions on different days.</li>
+              <li>Make every spaced session a <em>retrieval</em> session, not a re-read.</li>
+              <li>Let the gap grow with how long you need to remember (Section 03).</li>
+              <li>Sleep between sessions — consolidation happens overnight (Section 04).</li>
+            </ul>
+            <div class="effect">
+              <span class="g">d = 0.85</span>
+              <span class="g-lbl">largest effect of the ten techniques in Donoghue &amp; Hattie (2021)<sup class="cite"><a href="#p17">[17]</a></sup> · one of the most replicated effects in psychology</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="minichart">
+          <h4>Why you must keep testing what you already recalled once</h4>
+          <p class="sub">Recall after 1 week, by what happened to an item after its first successful recall — Karpicke &amp; Roediger (2008), <em>Science</em></p>
+          <div class="bar-row">
+            <span class="bl">Kept in further <strong>testing</strong></span>
+            <div class="bar-track"><div class="bar-fill a" style="width:80%"></div></div>
+            <span class="bv">~80%</span>
+          </div>
+          <div class="bar-row">
+            <span class="bl">Dropped from further <strong>testing</strong></span>
+            <div class="bar-track"><div class="bar-fill b" style="width:35%"></div></div>
+            <span class="bv">~33–36%</span>
+          </div>
+          <p class="chart-note">Dropping the same items from further <em>study</em> (while keeping them in testing) cost nothing, and repeated study after one successful recall added no measurable benefit. Repeated retrieval improved retention by more than 100% relative to dropping recalled items from testing (Karpicke &amp; Roediger, 2007).<sup class="cite"><a href="#p6">[6]</a></sup><sup class="cite"><a href="#p5">[5]</a></sup></p>
+        </div>
+
+        <h3 style="margin-top:38px">The full ranking</h3>
+        <p class="sec-intro">Effect sizes come from different meta-analyses with different control conditions, so treat them as a ranking guide, not a league table to two decimal places.</p>
+
+        <div class="rank-list">
+          <article class="rank-item tie">
+            <span class="rank-no">1 =</span>
+            <div class="rank-main">
+              <h3>Retrieval practice / practice testing</h3><span class="badge high">High utility</span>
+              <p>Covered above. The benefit <strong>grows with delay</strong> (g = 0.69 for final tests a day or more later) — it is specifically a long-term retention technique, which is why it can look worse than restudying on an immediate test.<sup class="cite"><a href="#p7">[7]</a></sup></p>
+              <div class="rank-facts">
+                <span class="fact"><b>g 0.50–0.51</b> <span>vs. restudy (Rowland 2014; Adesope 2017)</span></span>
+                <span class="fact"><b>g 0.499</b> <span>in real classrooms (Yang et al. 2021)</span></span>
+                <span class="fact"><b>Very strong</b> <span>evidence — lab + classroom</span></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="rank-item tie">
+            <span class="rank-no">1 =</span>
+            <div class="rank-main">
+              <h3>Spaced / distributed practice</h3><span class="badge high">High utility</span>
+              <p>Covered above. Spacing and retrieval combine: a spaced session should be a retrieval session, not a re-read. Spaced retrieval beats massed retrieval at g = 0.74 after correction for publication bias.<sup class="cite"><a href="#p15">[15]</a></sup></p>
+              <div class="rank-facts">
+                <span class="fact"><b>d 0.85</b> <span>Donoghue &amp; Hattie 2021</span></span>
+                <span class="fact"><b>839</b> <span>assessments synthesised (Cepeda et al. 2006)</span></span>
+                <span class="fact"><b>Very strong</b> <span>evidence</span></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="rank-item">
+            <span class="rank-no">3</span>
+            <div class="rank-main">
+              <h3>Elaborative encoding — self-explanation &amp; "why?" questions</h3><span class="badge mod">Moderate utility</span>
+              <p>Explaining <strong>why</strong> a fact is true (elaborative interrogation), explaining each step to yourself as you work (self-explanation), and connecting new material to what you already know. It deepens encoding by adding retrieval routes and tying the new trace into existing knowledge.</p>
+              <div class="rank-facts">
+                <span class="fact"><b>g 0.55</b> <span>prompted self-explanation (Bisra et al. 2018)</span></span>
+                <span class="fact"><b>d 0.56</b> <span>elaborative interrogation (Donoghue &amp; Hattie 2021)</span></span>
+                <span class="fact"><b>Strong–moderate</b> <span>evidence</span></span>
+              </div>
+              <p class="caveat"><b>Honest caveat:</b> when studies equate time-on-task, self-explanation's effect drops to g = 0.41 — part of the headline number is simply extra time spent. A genuine effect remains.<sup class="cite"><a href="#p19">[19]</a></sup></p>
+            </div>
+          </article>
+
+          <article class="rank-item">
+            <span class="rank-no">4</span>
+            <div class="rank-main">
+              <h3>Learning by teaching — the basis of the "Feynman technique"</h3><span class="badge mod">Moderate evidence</span>
+              <p>Expecting to teach changes how you study: you organise the material and prioritise main points — learners who expected to teach (but never did) recalled text passages more completely and in better order than learners expecting a test.<sup class="cite"><a href="#p20">[20]</a></sup> Actually teaching adds more, and the benefit survives a delay, especially when the teaching is interactive.</p>
+              <div class="rank-facts">
+                <span class="fact"><b>g 0.35</b> <span>preparing to teach (Kobayashi 2019)</span></span>
+                <span class="fact"><b>g 0.56</b> <span>preparing + actually teaching</span></span>
+                <span class="fact"><b>28</b> <span>studies meta-analysed</span></span>
+              </div>
+              <p class="caveat"><b>Two honesty notes.</b> (1) The popular 4-step "Feynman technique" has <b>never been tested as a named protocol in a peer-reviewed trial</b>, and no source shows Feynman proposing it as a method — its benefit is inferred from its tested components. Any source quoting a "Feynman effect size" is inventing it. (2) The active ingredient looks like retrieval: teaching <em>without notes</em> matched pure retrieval practice at one week, and both beat teaching from a script (Koh, Lee &amp; Lim, 2018). <b>Explain from memory, notes closed — explaining while reading is largely rereading.</b><sup class="cite"><a href="#p21">[21]</a></sup><sup class="cite"><a href="#p23">[23]</a></sup></p>
+            </div>
+          </article>
+
+          <article class="rank-item">
+            <span class="rank-no">5</span>
+            <div class="rank-main">
+              <h3>Interleaving — mix problem types, don't block them</h3><span class="badge mod">Moderate utility</span>
+              <p>Mixing categories within a session (ABCABC…) instead of blocking (AAA BBB CCC) forces you to discriminate between categories and retrieve <em>which</em> method applies — the skill blocked practice never trains.</p>
+              <div class="rank-facts">
+                <span class="fact"><b>g 0.42</b> <span>overall (Brunmair &amp; Richter 2019; 59 studies)</span></span>
+                <span class="fact"><b>g 0.67</b> <span>paintings / visual categories</span></span>
+                <span class="fact"><b>g 0.34</b> <span>mathematics</span></span>
+              </div>
+              <p class="caveat"><b>Material-dependent — and reversed for word lists:</b> for vocabulary / paired-associate learning, interleaving scored g = <b>−0.39</b>. Use blocked spaced retrieval there instead. It was non-significant for expository texts, and strongest for similar, confusable categories and complex material.<sup class="cite"><a href="#p18">[18]</a></sup></p>
+            </div>
+          </article>
+
+          <article class="rank-item">
+            <span class="rank-no">6</span>
+            <div class="rank-main">
+              <h3>Dual coding — words + a visual you draw yourself</h3><span class="badge mod">Moderate as design</span>
+              <p>Paivio's dual coding theory: information encoded both verbally and visually gets two partly independent traces and two retrieval routes — which is why pictures are remembered better than words, and concrete words better than abstract ones. Mayer's multimedia research adds the practical rule: words + <em>relevant</em> pictures beat words alone, provided the visual is integrated — decorative images and redundant text can hurt.<sup class="cite"><a href="#p24">[24]</a></sup><sup class="cite"><a href="#p25">[25]</a></sup></p>
+              <div class="rank-facts">
+                <span class="fact"><b>d 0.56</b> <span>imagery (Donoghue &amp; Hattie 2021)</span></span>
+                <span class="fact"><b>Do:</b> <span>sketch the diagram / timeline / layout yourself while explaining it</span></span>
+              </div>
+              <p class="caveat"><b>Rating nuance:</b> Dunlosky rated the narrower "imagery use for text learning" <b>low</b>. Dual coding is well supported as an <em>encoding and instructional-design</em> principle, but weaker as a deliberate long-term self-study add-on for prose.</p>
+            </div>
+          </article>
+
+          <article class="rank-item">
+            <span class="rank-no">—</span>
+            <div class="rank-main">
+              <h3>For contrast: the popular methods that underperform</h3><span class="badge low">Low utility</span>
+              <p><strong>Rereading, highlighting / underlining, summarisation and the keyword mnemonic</strong> were all rated low utility by Dunlosky et al. (2013). They are not useless against weak controls (rereading d = 0.47; underlining and summarisation d = 0.44 in Donoghue &amp; Hattie, 2021) — but they mostly build <em>fluency</em>: the material feels familiar, and familiarity is mistaken for knowing. Fluency is not learning (Section 04).<sup class="cite"><a href="#p16">[16]</a></sup><sup class="cite"><a href="#p17">[17]</a></sup></p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= FORGETTING CURVE ================= -->
+      <section id="forgetting">
+        <div class="sec-head">
+          <span class="sec-num">02 — WHY TIMING MATTERS</span>
+          <h2>The forgetting curve: steep first, then flat</h2>
+          <p class="sec-intro">Hermann Ebbinghaus (1885) measured his own memory for nonsense syllables using the <em>savings</em> method — how much relearning time a previous session saved. Retention fell <strong>fastest in the first hours and day, then levelled into a long shallow tail</strong> — and each repetition flattened the curve. Murre &amp; Dros (2015) replicated the experiment (one subject, 70 hours of learning and relearning, tested at 20 minutes, 1 hour, 9 hours, 1, 2, 6 and 31 days) and found results "similar to Ebbinghaus' original data" — including a small upward bump around 24 hours, which they discuss in connection with sleep.<sup class="cite"><a href="#p1">[1]</a></sup><sup class="cite"><a href="#p2">[2]</a></sup></p>
+        </div>
+
+        <div class="chart-card">
+          <h4>Retention over time — without review vs. with spaced retrieval reviews</h4>
+          <p class="sub">Schematic shape after Ebbinghaus (1885), replicated by Murre &amp; Dros (2015). The curve is drawn to show the <em>shape</em> the research establishes — steep early loss, long flat tail, each review restoring and flattening it — not exact percentages: both original studies used meaningless syllables learned to a strict criterion, and meaningful, understood material is forgotten more slowly.</p>
+          <div class="toggle-row" role="group" aria-label="Curve view">
+            <button type="button" id="btn-noreview" aria-pressed="true">No review</button>
+            <button type="button" id="btn-review" aria-pressed="false">With reviews on day 1 · 3 · 7 · 14</button>
+          </div>
+          <svg viewBox="0 0 720 330" role="img" aria-label="Schematic forgetting curve: retention drops steeply in the first day then flattens; with spaced reviews, each review restores retention and the decline between reviews gets shallower.">
+            <!-- gridlines: y = 100% at 30, 75% at 95, 50% at 160, 25% at 225, 0% at 290 -->
+            <g stroke="var(--line)" stroke-width="1">
+              <line x1="70" y1="95" x2="690" y2="95" />
+              <line x1="70" y1="160" x2="690" y2="160" />
+              <line x1="70" y1="225" x2="690" y2="225" />
+            </g>
+            <line x1="70" y1="290" x2="690" y2="290" stroke="var(--line-strong)" stroke-width="1.5" />
+            <line x1="70" y1="30" x2="70" y2="290" stroke="var(--line-strong)" stroke-width="1.5" />
+            <g font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--ink-3)">
+              <text x="60" y="34" text-anchor="end">100%</text>
+              <text x="60" y="164" text-anchor="end">50%</text>
+              <text x="60" y="294" text-anchor="end">0%</text>
+              <text x="70" y="312">Learn</text>
+              <text x="150" y="312">1 hour</text>
+              <text x="245" y="312">1 day</text>
+              <text x="345" y="312">2 days</text>
+              <text x="445" y="312">6 days</text>
+              <text x="560" y="312">2 weeks</text>
+              <text x="648" y="312">1 month</text>
+            </g>
+            <!-- no-review curve: points (70,30) (110,120) (150,165) (250,215) (350,240) (450,258) (690,278) -->
+            <path id="curve-plain" d="M70,30 C95,80 120,140 150,168 C190,205 220,222 250,232 C300,248 320,252 350,256 C420,266 440,268 450,270 C560,280 640,284 690,286" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" />
+            <!-- reviewed curve (hidden initially): sawtooth flattening -->
+            <g id="curve-reviewed" style="display:none">
+              <path d="M70,30 C95,80 120,140 150,168 C190,205 220,222 248,231 L252,55 C290,75 330,95 378,118 L382,68 C415,88 445,102 468,112 L472,78 C505,95 535,108 558,118 L562,92 C600,108 645,120 690,130" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+              <g fill="var(--teal)">
+                <circle cx="252" cy="55" r="5" /><circle cx="382" cy="68" r="5" /><circle cx="472" cy="78" r="5" /><circle cx="562" cy="92" r="5" />
+              </g>
+              <g font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="var(--teal)">
+                <text x="252" y="43" text-anchor="middle">Day 1</text>
+                <text x="382" y="56" text-anchor="middle">Day 3</text>
+                <text x="472" y="66" text-anchor="middle">Day 7</text>
+                <text x="562" y="80" text-anchor="middle">Day 14</text>
+              </g>
+            </g>
+            <text id="curve-caption" x="690" y="200" text-anchor="end" font-family="Newsreader, serif" font-style="italic" font-size="15" fill="var(--accent-ink)">steepest loss in the first 24 hours</text>
+          </svg>
+          <div class="legend">
+            <span><span class="sw" style="background:var(--accent)"></span>Learn once, never revisit</span>
+            <span><span class="sw" style="background:var(--teal)"></span>Same learning + spaced retrieval reviews</span>
+          </div>
+          <p class="chart-note">The practical lesson the curve justifies: <strong>make the first review early</strong> — inside the steep part of the curve, ideally the next day, after a night's sleep. It does not, by itself, validate any specific commercial schedule.</p>
+        </div>
+      </section>
+
+      <!-- ================= SCHEDULE ================= -->
+      <section id="schedule">
+        <div class="sec-head">
+          <span class="sec-num">03 — WHEN TO REVISIT</span>
+          <h2>The right gap depends on how long you need to remember</h2>
+          <p class="sec-intro">The key quantitative study is Cepeda et al. (2008): more than 1,350 learners, gaps up to 3.5 months, final tests up to a year later. At any given delay, performance first <strong>rises, then falls</strong> as the gap grows — too short wastes the spacing benefit, too long loses too much. And the optimal gap <em>shrinks as a proportion</em> of the retention interval: roughly <strong>20–40% of a 1-week</strong> horizon, but only <strong>5–10% of a 1-year</strong> horizon. The often-quoted "10–20% of the retention interval" is a fair mid-range summary for goals of weeks to months — not a law.<sup class="cite"><a href="#p11">[11]</a></sup><sup class="cite"><a href="#p12">[12]</a></sup><sup class="cite"><a href="#p13">[13]</a></sup></p>
+        </div>
+
+        <div class="chart-card">
+          <h4>Best single gap between learning and one review (Cepeda et al., 2008)</h4>
+          <p class="sub">The best-performing gap among those tested, for each retention interval (how long after learning the final test came).</p>
+          <svg viewBox="0 0 720 300" role="img" aria-label="Bar chart: to remember for 7 days, best gap about 1 day; 35 days, about 11 days; 70 days, about 21 days; 350 days, about 21 days (best among gaps tested).">
+            <!-- baseline y=250, scale: 21 days -> 190px, so 1 day = 9px, 11 = 100px, 21 = 190px -->
+            <g stroke="var(--line)"><line x1="60" y1="155" x2="690" y2="155" /><line x1="60" y1="60" x2="690" y2="60" /></g>
+            <line x1="60" y1="250" x2="690" y2="250" stroke="var(--line-strong)" stroke-width="1.5" />
+            <g font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--ink-3)">
+              <text x="50" y="155" text-anchor="end">10d</text>
+              <text x="50" y="64" text-anchor="end">20d</text>
+              <text x="50" y="254" text-anchor="end">0</text>
+            </g>
+            <g>
+              <rect x="110" y="241" width="90" height="9" rx="3" fill="var(--teal)" />
+              <rect x="260" y="150" width="90" height="100" rx="3" fill="var(--teal)" />
+              <rect x="410" y="60" width="90" height="190" rx="3" fill="var(--teal)" />
+              <rect x="560" y="60" width="90" height="190" rx="3" fill="var(--gold)" />
+            </g>
+            <g font-family="IBM Plex Mono, monospace" font-size="15" font-weight="600" fill="var(--ink)">
+              <text x="155" y="228" text-anchor="middle">~1 day</text>
+              <text x="305" y="137" text-anchor="middle">~11 days</text>
+              <text x="455" y="47" text-anchor="middle">~21 days</text>
+              <text x="605" y="47" text-anchor="middle">~21 days</text>
+            </g>
+            <g font-family="IBM Plex Sans, sans-serif" font-size="13" fill="var(--ink-2)">
+              <text x="155" y="272" text-anchor="middle">Remember 7 days</text>
+              <text x="305" y="272" text-anchor="middle">Remember 35 days</text>
+              <text x="455" y="272" text-anchor="middle">Remember 70 days</text>
+              <text x="605" y="272" text-anchor="middle">Remember ~1 year</text>
+            </g>
+          </svg>
+          <p class="chart-note">The 1-year bar (gold) is the best <em>among the gaps tested</em> in that study — read it as "at least ~3 weeks," not proof that longer first gaps can't help in a multi-review programme. Note what the chart rules out: applying a flat 20% rule to a 1-year goal would suggest a ~10-week first gap, far beyond anything that performed best.</p>
+        </div>
+
+        <h3 style="margin-top:34px">A practical schedule, with its research basis</h3>
+        <p class="sec-intro">No single schedule — including the popular "1–3–7–14–30 days" — has been validated as a package in a trial. The plan below is an <strong>application of the findings above</strong>, labelled step by step. One more finding frees you from perfectionism: expanding schedules (1, 3, 7, 14…) are <strong>not superior to uniform spacing</strong> in meta-analysis (g = 0.034, not significant) — <em>that</em> you space and retrieve matters far more than the exact progression.<sup class="cite"><a href="#p15">[15]</a></sup></p>
+
+        <div class="timeline" aria-label="Practical review schedule">
+          <div class="tl-step"><div class="tl-dot"></div><span class="tl-when">Day 0</span><span class="tl-what"><strong>Learn</strong> — study to genuine understanding; end with a closed-book recall.</span></div>
+          <div class="tl-step"><div class="tl-dot"></div><span class="tl-when">Day 1</span><span class="tl-what"><strong>Review 1</strong> — after a night's sleep; steepest forgetting is in the first 24 h, and ~1 day is the optimal gap for a ~1-week horizon.</span></div>
+          <div class="tl-step"><div class="tl-dot"></div><span class="tl-when">Day 3–4</span><span class="tl-what"><strong>Review 2</strong> — spacing beats massing; the exact day is convenience, not magic.</span></div>
+          <div class="tl-step"><div class="tl-dot"></div><span class="tl-when">~1 week</span><span class="tl-what"><strong>Review 3</strong> — matches the 10–20%-of-interval rule for a 1–2-month retention goal.</span></div>
+          <div class="tl-step"><div class="tl-dot"></div><span class="tl-when">~2 weeks</span><span class="tl-what"><strong>Review 4</strong> — keeps gaps on Cepeda et al.'s optimal ridgeline for multi-month retention.</span></div>
+          <div class="tl-step"><div class="tl-dot"></div><span class="tl-when">~1 month +</span><span class="tl-what"><strong>Review 5</strong> — then every 1–2 months for long-term maintenance; longer goals need longer absolute gaps.</span></div>
+        </div>
+
+        <div class="planner">
+          <h3>Plan it for your goal</h3>
+          <p style="color:var(--ink-2); margin:0; max-width:66ch">Pick how long you need the material to last. You'll get the research anchor (Cepeda et al., 2008) and a workable multi-review plan built from the schedule above. Every review means: <strong>recall first, from memory — then check with feedback.</strong></p>
+          <div class="goal-btns" role="group" aria-label="Retention goal">
+            <button type="button" data-goal="week" aria-pressed="false">Test in ~1 week</button>
+            <button type="button" data-goal="month" aria-pressed="true">Keep it ~1 month</button>
+            <button type="button" data-goal="twomonths" aria-pressed="false">Keep it ~2 months</button>
+            <button type="button" data-goal="year" aria-pressed="false">Keep it ~1 year</button>
+          </div>
+          <div class="plan-out" aria-live="polite">
+            <p class="anchor" id="plan-anchor"></p>
+            <div class="plan-chips" id="plan-chips"></div>
+            <p class="plan-note" id="plan-note"></p>
+          </div>
+        </div>
+
+        <div class="rules">
+          <div class="rule"><b>Retrieve first, check second</b><p>Every review starts from memory. Feedback after retrieval is what rescues shaky recall — with feedback the testing effect nearly doubles (g 0.39 → 0.73). Never re-read first.<sup class="cite"><a href="#p7">[7]</a></sup></p></div>
+          <div class="rule"><b>Tune the gap by feel — effortful but successful</b><p>If recall fails completely, shorten the next gap. If it's effortless, lengthen it. A difficulty only helps if you can overcome it; retrieval that mostly fails, without feedback, gives little benefit.<sup class="cite"><a href="#p7">[7]</a></sup></p></div>
+          <div class="rule"><b>Work backwards from the test</b><p>For an exam in N days, place the last review a few days before it, with earlier gaps at roughly 10–20% of the remaining interval.</p></div>
+          <div class="rule"><b>Protect sleep; don't trade it for cramming</b><p>Sleep the night after learning and the night before the test. Overnight consolidation is part of the mechanism (Section 04), not downtime.<sup class="cite"><a href="#p32">[32]</a></sup></p></div>
+        </div>
+      </section>
+
+      <!-- ================= BRAIN ================= -->
+      <section id="brain">
+        <div class="sec-head">
+          <span class="sec-num">04 — THE NEUROSCIENCE</span>
+          <h2>Why it works: what happens in the brain</h2>
+          <p class="sec-intro">A new memory is not written once — it is <strong>stabilised, moved, slept on, and rebuilt every time you retrieve it</strong>. Each proven technique works because it exploits one of these processes. Here they are in plain terms.</p>
+        </div>
+
+        <div class="mech-grid">
+          <article class="mech">
+            <span class="m-num">MECHANISM 1</span>
+            <h3>Consolidation — a fresh memory is fragile</h3>
+            <p>A new memory is initially unstable. <strong>Synaptic consolidation</strong> stabilises it at the synapses involved over minutes to hours, via molecular cascades and new protein synthesis. <strong>Systems consolidation</strong> is slower — days to years — reorganising the memory across brain networks. Study techniques that revisit material work <em>with</em> these windows instead of letting the fragile trace decay.</p>
+            <span class="src">McGAUGH (2000), SCIENCE [29] · FRANKLAND &amp; BONTEMPI (2005) [31]</span>
+          </article>
+          <article class="mech">
+            <span class="m-num">MECHANISM 2</span>
+            <h3>Long-term potentiation — use strengthens the connection</h3>
+            <p>The cellular candidate mechanism of memory: brief high-frequency stimulation of a hippocampal pathway left its synapses <strong>durably stronger</strong> (Bliss &amp; Lømo, 1973, in the rabbit dentate gyrus). Spaced study gives <strong>separated bouts</strong> of potentiation and protein-synthesis windows rather than one saturated bout — one proposed reason massed practice plateaus.</p>
+            <span class="src">BLISS &amp; LØMO (1973), J. PHYSIOLOGY [28]</span>
+          </article>
+          <article class="mech">
+            <span class="m-num">MECHANISM 3</span>
+            <h3>Hippocampus → neocortex — memories change address</h3>
+            <p>New memories depend initially on the <strong>hippocampus</strong>, which binds elements stored across the cortex. With time and repeated reactivation, cortico-cortical connections strengthen until the memory can be retrieved from cortex with less hippocampal help — consistent with patients losing recent memories but keeping remote ones after hippocampal damage.</p>
+            <span class="src">FRANKLAND &amp; BONTEMPI (2005), NAT. REV. NEUROSCI. [31]</span>
+          </article>
+          <article class="mech">
+            <span class="m-num">MECHANISM 4</span>
+            <h3>Sleep — the night shift that files memories</h3>
+            <p>Sleep is active processing, not just protection from interference. In <strong>slow-wave sleep</strong>, hippocampal memories are <em>replayed</em> — coordinated by neocortical slow oscillations, sleep spindles and hippocampal sharp-wave ripples — driving their redistribution to the neocortex for long-term storage; REM sleep is then proposed to stabilise the transformed traces. This is why "review tomorrow, after sleep" is more than a slogan — and a plausible reading of the 24-hour bump Murre &amp; Dros saw in the forgetting curve.</p>
+            <span class="src">DIEKELMANN &amp; BORN (2010) [32] · RASCH &amp; BORN (2013) [33]</span>
+          </article>
+          <article class="mech">
+            <span class="m-num">MECHANISM 5</span>
+            <h3>Reconsolidation — recall reopens the file for editing</h3>
+            <p>Retrieval doesn't just read a memory out — it can make it <strong>labile again</strong>, requiring protein-synthesis-dependent restabilisation. Nader, Schafe &amp; LeDoux (2000) showed a reactivated, consolidated fear memory in rats was disrupted when protein synthesis in the amygdala was blocked after retrieval. The study implication: <strong>each retrieval is a chance to update and restrengthen the trace — and, with feedback, to correct it.</strong></p>
+            <span class="src">NADER, SCHAFE &amp; LEDOUX (2000), NATURE [30]</span>
+          </article>
+          <article class="mech">
+            <span class="m-num">MECHANISM 6</span>
+            <h3>Desirable difficulties — why easy feels good and teaches little</h3>
+            <p>Bjork &amp; Bjork's framework distinguishes <strong>storage strength</strong> (how well embedded a memory is — durable) from <strong>retrieval strength</strong> (how accessible it is right now — fades fast). Rereading, massed drills and blocked practice inflate retrieval strength and current <em>performance</em> without much storage strength. Spacing, retrieval, interleaving and variation feel harder, depress current performance — and build storage strength and later transfer. Hence: <strong>current performance is an unreliable index of learning.</strong></p>
+            <span class="src">BJORK &amp; BJORK (2011) [26] · SCHMIDT &amp; BJORK (1992) [27]</span>
+          </article>
+        </div>
+
+        <div class="callout teal">
+          <h3>Why elaboration and dual coding help, mechanistically</h3>
+          <p>Elaboration adds <strong>retrieval routes</strong> and integrates the new trace into existing cortical schemas, which speeds assimilation. Dual coding creates <strong>two partly independent traces</strong> — verbal and imaginal — so failure of one route doesn't lose the memory. Interleaving adds <strong>discriminative processing</strong>: learning what distinguishes categories, not just what each one looks like.</p>
+        </div>
+
+        <div class="callout">
+          <h3>Read the neuroscience with the right confidence</h3>
+          <p>Three hedges the literature itself carries. The hippocampal-transfer "standard model" is <strong>debated</strong> — multiple-trace accounts hold that detailed episodic memories may stay hippocampus-dependent; it is the gist / semantic version that transfers most clearly. Human <strong>reconsolidation</strong> effects are more boundary-limited than the rat fear paradigm, so the classroom extrapolation is plausible, not proven. And most technique meta-analyses measure predominantly factual, surface outcomes at short delays — Donoghue &amp; Hattie (2021) note ~93% surface outcomes and most post-tests within a day — so <strong>long-term and transfer evidence is thinner than the headline effect sizes suggest</strong>.</p>
+        </div>
+      </section>
+
+      <!-- ================= PROTOCOL ================= -->
+      <section id="protocol">
+        <div class="sec-head">
+          <span class="sec-num">05 — PUTTING IT TOGETHER</span>
+          <h2>One study session, run the evidence-based way</h2>
+          <p class="sec-intro">Everything above, compressed into a repeatable session. Steps 1–2 build the memory; steps 3–5 are where retention is actually manufactured.</p>
+        </div>
+        <ol class="steps">
+          <li><div><b>Learn for understanding first</b><p>Read, watch or work through the material once, actively: ask "why is this true?" as you go (elaborative interrogation) and explain each step to yourself (self-explanation, g ≈ 0.55). Sketch the diagram or timeline yourself — don't just look at one (dual coding).</p></div></li>
+          <li><div><b>Close everything and do a brain dump</b><p>Immediately write down everything you can recall, unaided. This first retrieval is where learning starts to separate from familiarity. Gaps in the dump are your study list — not the parts that felt smooth.</p></div></li>
+          <li><div><b>Check against the source, with feedback</b><p>Open the material only now. Correct errors, fill gaps, note what you were <em>confidently wrong</em> about — feedback is what nearly doubles the testing effect (g 0.39 → 0.73).</p></div></li>
+          <li><div><b>Explain it from memory, as if teaching</b><p>Out loud or in writing, notes closed, as if to a beginner. Where the explanation breaks down is exactly what to restudy. Teaching from a script doesn't count — teaching without notes matched pure retrieval practice at one week; teaching from a script did not.</p></div></li>
+          <li><div><b>Schedule the next session before you stop</b><p>Tomorrow (day 1), then day 3–4, ~1 week, ~2 weeks, ~1 month — adjusted to your retention goal with the planner above. Mix in older topics and problem types (interleaving) — except vocabulary, where blocked spaced retrieval wins. Then sleep normally; the consolidation happens tonight.</p></div></li>
+        </ol>
+      </section>
+
+      <!-- ================= PAPERS ================= -->
+      <section id="papers">
+        <div class="sec-head">
+          <span class="sec-num">06 — SOURCES</span>
+          <h2>The paper list — 33 key works, verified</h2>
+          <p class="sec-intro">Every citation below was verified against a publisher, PubMed or journal record. DOIs are linked where verified; the few entries without one are books or chapters — look them up by title. Bracketed numbers match the citations throughout this page.</p>
+        </div>
+
+        <div class="filters" role="group" aria-label="Filter papers by topic">
+          <button type="button" data-filter="all" aria-pressed="true">All 33</button>
+          <button type="button" data-filter="foundations" aria-pressed="false">Foundations</button>
+          <button type="button" data-filter="testing" aria-pressed="false">Testing effect</button>
+          <button type="button" data-filter="spacing" aria-pressed="false">Spacing</button>
+          <button type="button" data-filter="techniques" aria-pressed="false">Reviews &amp; other techniques</button>
+          <button type="button" data-filter="neuroscience" aria-pressed="false">Neuroscience</button>
+        </div>
+        <p class="count-note" id="paper-count">SHOWING 33 OF 33 PAPERS</p>
+
+        <div class="paper-group" data-group>
+          <h3>Foundations &amp; forgetting</h3>
+          <article class="paper" id="p1" data-topic="foundations"><span class="pn">[1]</span><div>
+            <div class="pt">Memory: A Contribution to Experimental Psychology</div>
+            <div class="pm">Ebbinghaus, H. (1885). <em>Über das Gedächtnis</em>. Leipzig: Duncker &amp; Humblot. English translation 1913, Teachers College, Columbia University. Book — no DOI.</div>
+            <div class="why">The original forgetting curve: steep early loss, long flat tail, each repetition flattening it.</div>
+          </div></article>
+          <article class="paper" id="p2" data-topic="foundations"><span class="pn">[2]</span><div>
+            <div class="pt">Replication and analysis of Ebbinghaus' forgetting curve</div>
+            <div class="pm">Murre, J. M. J., &amp; Dros, J. (2015). <em>PLoS ONE, 10</em>(7), e0120644.</div>
+            <div class="doi"><a href="https://doi.org/10.1371/journal.pone.0120644">doi.org/10.1371/journal.pone.0120644</a></div>
+            <div class="why">Modern replication confirming Ebbinghaus' curve — with a possible 24-hour bump discussed in terms of sleep.</div>
+          </div></article>
+        </div>
+
+        <div class="paper-group" data-group>
+          <h3>Testing / retrieval practice</h3>
+          <article class="paper" id="p3" data-topic="testing"><span class="pn">[3]</span><div>
+            <div class="pt">Test-enhanced learning: Taking memory tests improves long-term retention</div>
+            <div class="pm">Roediger, H. L., III, &amp; Karpicke, J. D. (2006). <em>Psychological Science, 17</em>(3), 249–255.</div>
+            <div class="doi"><a href="https://doi.org/10.1111/j.1467-9280.2006.01693.x">doi.org/10.1111/j.1467-9280.2006.01693.x</a></div>
+            <div class="why">The landmark demonstration that testing beats restudying on delayed tests — while losing on a test 5 minutes later.</div>
+          </div></article>
+          <article class="paper" id="p4" data-topic="testing"><span class="pn">[4]</span><div>
+            <div class="pt">The power of testing memory: Basic research and implications for educational practice</div>
+            <div class="pm">Roediger, H. L., III, &amp; Karpicke, J. D. (2006). <em>Perspectives on Psychological Science, 1</em>(3), 181–210.</div>
+            <div class="why">The companion review making the case for testing as a learning tool, not just assessment.</div>
+          </div></article>
+          <article class="paper" id="p5" data-topic="testing"><span class="pn">[5]</span><div>
+            <div class="pt">Repeated retrieval during learning is the key to long-term retention</div>
+            <div class="pm">Karpicke, J. D., &amp; Roediger, H. L., III. (2007). <em>Journal of Memory and Language, 57</em>(2), 151–162.</div>
+            <div class="doi"><a href="https://doi.org/10.1016/j.jml.2006.09.004">doi.org/10.1016/j.jml.2006.09.004</a></div>
+            <div class="why">Repeated retrieval improved retention by more than 100% vs. dropping recalled items from testing.</div>
+          </div></article>
+          <article class="paper" id="p6" data-topic="testing"><span class="pn">[6]</span><div>
+            <div class="pt">The critical importance of retrieval for learning</div>
+            <div class="pm">Karpicke, J. D., &amp; Roediger, H. L., III. (2008). <em>Science, 319</em>(5865), 966–968.</div>
+            <div class="doi"><a href="https://doi.org/10.1126/science.1152408">doi.org/10.1126/science.1152408</a></div>
+            <div class="why">Dropping recalled items from study cost nothing; dropping them from testing collapsed 1-week recall from ~80% to ~33–36%.</div>
+          </div></article>
+          <article class="paper" id="p7" data-topic="testing"><span class="pn">[7]</span><div>
+            <div class="pt">The effect of testing versus restudy on retention: A meta-analytic review of the testing effect</div>
+            <div class="pm">Rowland, C. A. (2014). <em>Psychological Bulletin, 140</em>(6), 1432–1463.</div>
+            <div class="doi"><a href="https://doi.org/10.1037/a0037559">doi.org/10.1037/a0037559</a></div>
+            <div class="why">g = 0.50 overall; feedback raises it to 0.73 vs. 0.39 without; the benefit grows with delay.</div>
+          </div></article>
+          <article class="paper" id="p8" data-topic="testing"><span class="pn">[8]</span><div>
+            <div class="pt">Rethinking the use of tests: A meta-analysis of practice testing</div>
+            <div class="pm">Adesope, O. O., Trevisan, D. A., &amp; Sundararajan, N. (2017). <em>Review of Educational Research, 87</em>(3), 659–701.</div>
+            <div class="doi"><a href="https://doi.org/10.3102/0034654316689306">doi.org/10.3102/0034654316689306</a></div>
+            <div class="why">g = 0.51 vs. restudying, 0.93 vs. no activity, 0.67 in classroom settings.</div>
+          </div></article>
+          <article class="paper" id="p9" data-topic="testing"><span class="pn">[9]</span><div>
+            <div class="pt">Testing (quizzing) boosts classroom learning: A systematic and meta-analytic review</div>
+            <div class="pm">Yang, C., Luo, L., Vadillo, M. A., Yu, R., &amp; Shanks, D. R. (2021). <em>Psychological Bulletin, 147</em>(4), 399–435.</div>
+            <div class="doi"><a href="https://doi.org/10.1037/bul0000309">doi.org/10.1037/bul0000309</a></div>
+            <div class="why">The effect holds in real classrooms, not just the lab: g = 0.499.</div>
+          </div></article>
+        </div>
+
+        <div class="paper-group" data-group>
+          <h3>Spacing</h3>
+          <article class="paper" id="p10" data-topic="spacing"><span class="pn">[10]</span><div>
+            <div class="pt">Distributed practice in verbal recall tasks: A review and quantitative synthesis</div>
+            <div class="pm">Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., &amp; Rohrer, D. (2006). <em>Psychological Bulletin, 132</em>(3), 354–380.</div>
+            <div class="doi"><a href="https://doi.org/10.1037/0033-2909.132.3.354">doi.org/10.1037/0033-2909.132.3.354</a></div>
+            <div class="why">839 assessments from 317 experiments: the definitive synthesis of the spacing effect.</div>
+          </div></article>
+          <article class="paper" id="p11" data-topic="spacing"><span class="pn">[11]</span><div>
+            <div class="pt">Spacing effects in learning: A temporal ridgeline of optimal retention</div>
+            <div class="pm">Cepeda, N. J., Vul, E., Rohrer, D., Wixted, J. T., &amp; Pashler, H. (2008). <em>Psychological Science, 19</em>(11), 1095–1102.</div>
+            <div class="doi"><a href="https://doi.org/10.1111/j.1467-9280.2008.02209.x">doi.org/10.1111/j.1467-9280.2008.02209.x</a></div>
+            <div class="why">The optimal gap grows with the retention interval in absolute terms but shrinks as a proportion of it.</div>
+          </div></article>
+          <article class="paper" id="p12" data-topic="spacing"><span class="pn">[12]</span><div>
+            <div class="pt">Enhancing learning and retarding forgetting: Choices and consequences</div>
+            <div class="pm">Pashler, H., Rohrer, D., Cepeda, N. J., &amp; Carpenter, S. K. (2007). <em>Psychonomic Bulletin &amp; Review, 14</em>(2), 187–193.</div>
+            <div class="why">Source of the widely quoted "optimal gap ≈ 10–20% of the retention interval" summary.</div>
+          </div></article>
+          <article class="paper" id="p13" data-topic="spacing"><span class="pn">[13]</span><div>
+            <div class="pt">Using spacing to enhance diverse forms of learning: Review of recent research and implications for instruction</div>
+            <div class="pm">Carpenter, S. K., Cepeda, N. J., Rohrer, D., Kang, S. H. K., &amp; Pashler, H. (2012). <em>Educational Psychology Review, 24</em>(3), 369–378.</div>
+            <div class="why">Spacing across diverse materials and settings, with instructional implications.</div>
+          </div></article>
+          <article class="paper" id="p14" data-topic="spacing"><span class="pn">[14]</span><div>
+            <div class="pt">Spaced repetition promotes efficient and effective learning: Policy implications for instruction</div>
+            <div class="pm">Kang, S. H. K. (2016). <em>Policy Insights from the Behavioral and Brain Sciences, 3</em>(1), 12–19.</div>
+            <div class="doi"><a href="https://doi.org/10.1177/2372732215624708">doi.org/10.1177/2372732215624708</a></div>
+            <div class="why">Spacing improves memory, problem-solving and transfer — "feasible and cost-effective."</div>
+          </div></article>
+          <article class="paper" id="p15" data-topic="spacing"><span class="pn">[15]</span><div>
+            <div class="pt">A meta-analytic review of the benefit of spacing out retrieval practice episodes on retention</div>
+            <div class="pm">Latimier, A., Peyre, H., &amp; Ramus, F. (2021). <em>Educational Psychology Review, 33</em>(3), 959–987.</div>
+            <div class="doi"><a href="https://doi.org/10.1007/s10648-020-09572-8">doi.org/10.1007/s10648-020-09572-8</a></div>
+            <div class="why">Spaced vs. massed retrieval g = 0.74 — but expanding vs. uniform spacing g = 0.034, not significant.</div>
+          </div></article>
+        </div>
+
+        <div class="paper-group" data-group>
+          <h3>Reviews ranking techniques · interleaving · elaboration · teaching</h3>
+          <article class="paper" id="p16" data-topic="techniques"><span class="pn">[16]</span><div>
+            <div class="pt">Improving students' learning with effective learning techniques: Promising directions from cognitive and educational psychology</div>
+            <div class="pm">Dunlosky, J., Rawson, K. A., Marsh, E. J., Nathan, M. J., &amp; Willingham, D. T. (2013). <em>Psychological Science in the Public Interest, 14</em>(1), 4–58.</div>
+            <div class="doi"><a href="https://doi.org/10.1177/1529100612453266">doi.org/10.1177/1529100612453266</a></div>
+            <div class="why">The famous ten-technique review: only practice testing and distributed practice rated "high utility."</div>
+          </div></article>
+          <article class="paper" id="p17" data-topic="techniques"><span class="pn">[17]</span><div>
+            <div class="pt">A meta-analysis of ten learning techniques</div>
+            <div class="pm">Donoghue, G. M., &amp; Hattie, J. A. C. (2021). <em>Frontiers in Education, 6</em>, 581216.</div>
+            <div class="doi"><a href="https://doi.org/10.3389/feduc.2021.581216">doi.org/10.3389/feduc.2021.581216</a></div>
+            <div class="why">242 studies, 169,179 participants: distributed practice d = 0.85, practice testing d = 0.74, overall mean 0.56.</div>
+          </div></article>
+          <article class="paper" id="p18" data-topic="techniques"><span class="pn">[18]</span><div>
+            <div class="pt">Similarity matters: A meta-analysis of interleaved learning and its moderators</div>
+            <div class="pm">Brunmair, M., &amp; Richter, T. (2019). <em>Psychological Bulletin, 145</em>(11), 1029–1052.</div>
+            <div class="doi"><a href="https://doi.org/10.1037/bul0000209">doi.org/10.1037/bul0000209</a></div>
+            <div class="why">Interleaving g = 0.42 overall — 0.67 for visual categories, 0.34 for maths, −0.39 (reversed) for word lists.</div>
+          </div></article>
+          <article class="paper" id="p19" data-topic="techniques"><span class="pn">[19]</span><div>
+            <div class="pt">Inducing self-explanation: A meta-analysis</div>
+            <div class="pm">Bisra, K., Liu, Q., Nesbit, J. C., Salimi, F., &amp; Winne, P. H. (2018). <em>Educational Psychology Review, 30</em>(3), 703–725.</div>
+            <div class="doi"><a href="https://doi.org/10.1007/s10648-018-9434-x">doi.org/10.1007/s10648-018-9434-x</a></div>
+            <div class="why">Prompted self-explanation g = 0.55; g = 0.41 when time-on-task is equated.</div>
+          </div></article>
+          <article class="paper" id="p20" data-topic="techniques"><span class="pn">[20]</span><div>
+            <div class="pt">Expecting to teach enhances learning and organization of knowledge in free recall of text passages</div>
+            <div class="pm">Nestojko, J. F., Bui, D. C., Kornell, N., &amp; Bjork, E. L. (2014). <em>Memory &amp; Cognition, 42</em>(7), 1038–1048.</div>
+            <div class="doi"><a href="https://doi.org/10.3758/s13421-014-0416-z">doi.org/10.3758/s13421-014-0416-z</a></div>
+            <div class="why">Merely expecting to teach produced more complete, better-organised recall than expecting a test.</div>
+          </div></article>
+          <article class="paper" id="p21" data-topic="techniques"><span class="pn">[21]</span><div>
+            <div class="pt">Learning by preparing-to-teach and teaching: A meta-analysis</div>
+            <div class="pm">Kobayashi, K. (2019). <em>Japanese Psychological Research, 61</em>(3), 192–203.</div>
+            <div class="doi"><a href="https://doi.org/10.1111/jpr.12221">doi.org/10.1111/jpr.12221</a></div>
+            <div class="why">Preparing to teach g = 0.35; preparing and teaching g = 0.56; larger when interactive.</div>
+          </div></article>
+          <article class="paper" id="p22" data-topic="techniques"><span class="pn">[22]</span><div>
+            <div class="pt">The relative benefits of learning by teaching and teaching expectancy</div>
+            <div class="pm">Fiorella, L., &amp; Mayer, R. E. (2013). <em>Contemporary Educational Psychology, 38</em>(4), 281–288.</div>
+            <div class="why">Expectancy gains faded by a delayed test; students who actually taught on video kept the advantage.</div>
+          </div></article>
+          <article class="paper" id="p23" data-topic="techniques"><span class="pn">[23]</span><div>
+            <div class="pt">The learning benefits of teaching: A retrieval practice hypothesis</div>
+            <div class="pm">Koh, A. W. L., Lee, S. C., &amp; Lim, S. W. H. (2018). <em>Applied Cognitive Psychology, 32</em>(3), 401–410.</div>
+            <div class="why">Teaching without notes ≈ retrieval practice at 1 week; both beat teaching from a script.</div>
+          </div></article>
+          <article class="paper" id="p24" data-topic="techniques"><span class="pn">[24]</span><div>
+            <div class="pt">Imagery and Verbal Processes (1971) · Mental Representations: A Dual Coding Approach (1986)</div>
+            <div class="pm">Paivio, A. Holt, Rinehart &amp; Winston / Oxford University Press. Books — no DOI.</div>
+            <div class="why">Dual coding theory: verbal + imaginal traces give two retrieval routes — the picture-superiority and concreteness effects.</div>
+          </div></article>
+          <article class="paper" id="p25" data-topic="techniques"><span class="pn">[25]</span><div>
+            <div class="pt">Dual coding theory and education</div>
+            <div class="pm">Clark, J. M., &amp; Paivio, A. (1991). <em>Educational Psychology Review, 3</em>(3), 149–210.</div>
+            <div class="why">Dual coding extended to education — the basis for words + relevant visuals in learning materials.</div>
+          </div></article>
+          <article class="paper" id="p26" data-topic="techniques"><span class="pn">[26]</span><div>
+            <div class="pt">Making things hard on yourself, but in a good way: Creating desirable difficulties to enhance learning</div>
+            <div class="pm">Bjork, E. L., &amp; Bjork, R. A. (2011). In M. A. Gernsbacher et al. (Eds.), <em>Psychology and the Real World</em> (pp. 56–64). Worth.</div>
+            <div class="why">Storage strength vs. retrieval strength: why conditions that feel harder often teach more.</div>
+          </div></article>
+          <article class="paper" id="p27" data-topic="techniques"><span class="pn">[27]</span><div>
+            <div class="pt">New conceptualizations of practice: Common principles in three paradigms suggest new concepts for training</div>
+            <div class="pm">Schmidt, R. A., &amp; Bjork, R. A. (1992). <em>Psychological Science, 3</em>(4), 207–217.</div>
+            <div class="why">The learning-vs-performance distinction: current performance is an unreliable index of learning.</div>
+          </div></article>
+        </div>
+
+        <div class="paper-group" data-group>
+          <h3>Neuroscience</h3>
+          <article class="paper" id="p28" data-topic="neuroscience"><span class="pn">[28]</span><div>
+            <div class="pt">Long-lasting potentiation of synaptic transmission in the dentate area of the anaesthetised rabbit following stimulation of the perforant path</div>
+            <div class="pm">Bliss, T. V. P., &amp; Lømo, T. (1973). <em>The Journal of Physiology, 232</em>(2), 331–356.</div>
+            <div class="doi"><a href="https://doi.org/10.1113/jphysiol.1973.sp010273">doi.org/10.1113/jphysiol.1973.sp010273</a></div>
+            <div class="why">The discovery of long-term potentiation (LTP) — the cellular candidate mechanism of memory.</div>
+          </div></article>
+          <article class="paper" id="p29" data-topic="neuroscience"><span class="pn">[29]</span><div>
+            <div class="pt">Memory: A century of consolidation</div>
+            <div class="pm">McGaugh, J. L. (2000). <em>Science, 287</em>(5451), 248–251.</div>
+            <div class="doi"><a href="https://doi.org/10.1126/science.287.5451.248">doi.org/10.1126/science.287.5451.248</a></div>
+            <div class="why">A century of consolidation research, from Müller &amp; Pilzecker (1900) to the molecular era.</div>
+          </div></article>
+          <article class="paper" id="p30" data-topic="neuroscience"><span class="pn">[30]</span><div>
+            <div class="pt">Fear memories require protein synthesis in the amygdala for reconsolidation after retrieval</div>
+            <div class="pm">Nader, K., Schafe, G. E., &amp; LeDoux, J. E. (2000). <em>Nature, 406</em>(6797), 722–726.</div>
+            <div class="doi"><a href="https://doi.org/10.1038/35021052">doi.org/10.1038/35021052</a></div>
+            <div class="why">Retrieval makes a consolidated memory labile again — the reconsolidation finding.</div>
+          </div></article>
+          <article class="paper" id="p31" data-topic="neuroscience"><span class="pn">[31]</span><div>
+            <div class="pt">The organization of recent and remote memories</div>
+            <div class="pm">Frankland, P. W., &amp; Bontempi, B. (2005). <em>Nature Reviews Neuroscience, 6</em>(2), 119–130.</div>
+            <div class="doi"><a href="https://doi.org/10.1038/nrn1607">doi.org/10.1038/nrn1607</a></div>
+            <div class="why">Systems consolidation: how memories reorganise from hippocampal to neocortical dependence.</div>
+          </div></article>
+          <article class="paper" id="p32" data-topic="neuroscience"><span class="pn">[32]</span><div>
+            <div class="pt">The memory function of sleep</div>
+            <div class="pm">Diekelmann, S., &amp; Born, J. (2010). <em>Nature Reviews Neuroscience, 11</em>(2), 114–126.</div>
+            <div class="doi"><a href="https://doi.org/10.1038/nrn2762">doi.org/10.1038/nrn2762</a></div>
+            <div class="why">Active systems consolidation: hippocampal replay during slow-wave sleep redistributes memories to neocortex.</div>
+          </div></article>
+          <article class="paper" id="p33" data-topic="neuroscience"><span class="pn">[33]</span><div>
+            <div class="pt">About sleep's role in memory</div>
+            <div class="pm">Rasch, B., &amp; Born, J. (2013). <em>Physiological Reviews, 93</em>(2), 681–766.</div>
+            <div class="doi"><a href="https://doi.org/10.1152/physrev.00032.2012">doi.org/10.1152/physrev.00032.2012</a></div>
+            <div class="why">The comprehensive review of sleep and memory. (Note: <em>Physiological Reviews</em> — often miscited as Nature Reviews Neuroscience.)</div>
+          </div></article>
+        </div>
+      </section>
+
+      <footer>
+        <p><strong>How to read the effect sizes:</strong> g / d ≈ 0.2 is small, 0.5 medium, 0.8 large. Sizes from different meta-analyses use different control conditions and are not directly comparable — the ranking, replicated across independent syntheses, is the robust finding. Two corrections worth knowing: there is no "Donoghue &amp; Wolfe" interleaving paper (the ten-techniques meta-analysis is Donoghue &amp; <em>Hattie</em>, 2021), and no peer-reviewed trial has ever tested the "Feynman technique" as a named package.</p>
+        <p class="mono">RESEARCH COMPILED AND CITATIONS VERIFIED AGAINST PUBLISHER / PUBMED / JOURNAL RECORDS — 28 NOVEMBER 2026</p>
+      </footer>
+
+    </div>
+
+    <script>
+      // ---- Forgetting curve toggle ----
+      (function () {
+        var btnPlain = document.getElementById('btn-noreview');
+        var btnRev = document.getElementById('btn-review');
+        var plain = document.getElementById('curve-plain');
+        var rev = document.getElementById('curve-reviewed');
+        var cap = document.getElementById('curve-caption');
+        function show(reviewed) {
+          btnPlain.setAttribute('aria-pressed', String(!reviewed));
+          btnRev.setAttribute('aria-pressed', String(reviewed));
+          plain.style.display = reviewed ? 'none' : '';
+          rev.style.display = reviewed ? '' : 'none';
+          cap.textContent = reviewed ? 'each review flattens the curve' : 'steepest loss in the first 24 hours';
+          cap.setAttribute('fill', reviewed ? 'var(--teal)' : 'var(--accent-ink)');
+        }
+        btnPlain.addEventListener('click', function () { show(false); });
+        btnRev.addEventListener('click', function () { show(true); });
+      })();
+
+      // ---- Spacing planner ----
+      (function () {
+        var plans = {
+          week: {
+            anchor: 'Research anchor: for a ~7-day horizon, Cepeda et al. (2008) found a <b>~1-day gap</b> optimal — and the steepest forgetting happens in the first 24 hours, so start tomorrow.',
+            chips: [
+              ['Day 0', 'Learn + brain dump'],
+              ['Day 1', 'Review 1'],
+              ['Day 3', 'Review 2'],
+              ['Day 5–6', 'Final review']
+            ],
+            note: 'Keep gaps short: with only a week, the 10–20% rule points to gaps of about a day. Finish a few days before the test, not the night before.'
+          },
+          month: {
+            anchor: 'Research anchor: the practical schedule in Section 03 targets exactly this horizon — Review 3 at ~1 week matches the <b>10–20%-of-interval rule</b> for a 1–2-month goal.',
+            chips: [
+              ['Day 0', 'Learn + brain dump'],
+              ['Day 1', 'Review 1'],
+              ['Day 3–4', 'Review 2'],
+              ['~1 week', 'Review 3'],
+              ['~2 weeks', 'Review 4'],
+              ['~1 month', 'Review 5']
+            ],
+            note: 'This is the standard plan. Every review is retrieval first, then feedback — and keep testing items you already recalled once.'
+          },
+          twomonths: {
+            anchor: 'Research anchor: for a 70-day horizon, Cepeda et al. (2008) found a <b>~21-day gap</b> best for a single review; with several reviews, build up to gaps of that size rather than starting there.',
+            chips: [
+              ['Day 0', 'Learn + brain dump'],
+              ['Day 1', 'Review 1'],
+              ['Day 4', 'Review 2'],
+              ['~1 week', 'Review 3'],
+              ['~2–3 weeks', 'Review 4'],
+              ['~1 month', 'Review 5'],
+              ['~6–7 weeks', 'Final review']
+            ],
+            note: 'Expanding and uniform spacing performed equally in meta-analysis (g = 0.034, n.s.) — this widening pattern is for convenience and motivation, not because the shape itself is magic.'
+          },
+          year: {
+            anchor: 'Research anchor: for a ~350-day horizon, the best gap <b>among those tested</b> by Cepeda et al. (2008) was ~21 days — the optimal gap is only <b>5–10%</b> of a 1-year interval, not 20%.',
+            chips: [
+              ['Day 0', 'Learn + brain dump'],
+              ['Day 1', 'Review 1'],
+              ['Day 3–4', 'Review 2'],
+              ['~1 week', 'Review 3'],
+              ['~2 weeks', 'Review 4'],
+              ['~1 month', 'Review 5'],
+              ['Every 1–2 months', 'Maintenance reviews']
+            ],
+            note: 'Long-term retention is a maintenance problem: after the first month, brief retrieval reviews every 1–2 months keep the trace on the flat part of the curve. Do not apply a flat 20% rule here — a ~10-week first gap is far beyond what performed best.'
+          }
+        };
+        var anchorEl = document.getElementById('plan-anchor');
+        var chipsEl = document.getElementById('plan-chips');
+        var noteEl = document.getElementById('plan-note');
+        var btns = document.querySelectorAll('.goal-btns button');
+        function render(key) {
+          var p = plans[key];
+          anchorEl.innerHTML = p.anchor;
+          chipsEl.innerHTML = '';
+          p.chips.forEach(function (c) {
+            var s = document.createElement('span');
+            s.className = 'plan-chip';
+            s.textContent = c[0];
+            var sm = document.createElement('small');
+            sm.textContent = c[1];
+            s.appendChild(sm);
+            chipsEl.appendChild(s);
+          });
+          noteEl.textContent = p.note;
+          btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-goal') === key)); });
+        }
+        btns.forEach(function (b) {
+          b.addEventListener('click', function () { render(b.getAttribute('data-goal')); });
+        });
+        render('month');
+      })();
+
+      // ---- Paper filter ----
+      (function () {
+        var btns = document.querySelectorAll('.filters button');
+        var papers = document.querySelectorAll('.paper');
+        var groups = document.querySelectorAll('[data-group]');
+        var count = document.getElementById('paper-count');
+        btns.forEach(function (b) {
+          b.addEventListener('click', function () {
+            var f = b.getAttribute('data-filter');
+            btns.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+            var shown = 0;
+            papers.forEach(function (p) {
+              var on = f === 'all' || p.getAttribute('data-topic') === f;
+              p.classList.toggle('hidden', !on);
+              if (on) shown++;
+            });
+            groups.forEach(function (g) {
+              var any = g.querySelector('.paper:not(.hidden)');
+              g.classList.toggle('hidden', !any);
+            });
+            count.textContent = 'SHOWING ' + shown + ' OF 33 PAPERS';
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -13,6 +13,8 @@ export const XP = {
   BOSS_TRY: 30,
   COMEBACK: 25,
   MASTERED: 15,
+  RECALL: 12, // explaining from memory: rewarded for the effort, whatever the score
+  RECALL_STRONG: 6,
 } as const;
 
 export const xpForLevel = (level: number) => Math.round(150 * Math.pow(Math.max(0, level - 1), 1.6));
@@ -61,6 +63,7 @@ export function generateQuests(day: { tasks: number; reviewConcepts: number; bud
     { key: "MINUTES", label: `Study for ${Math.max(5, Math.round((day.budgetMinutes * 0.8) / 5) * 5)} minutes`, target: Math.max(5, Math.round((day.budgetMinutes * 0.8) / 5) * 5), xpReward: 20 },
     { key: "TUTOR", label: "Have a chat with the AI tutor", target: 1, xpReward: 15 },
     { key: "NOTE", label: "Write a note about something you learned", target: 1, xpReward: 15 },
+    { key: "RECALL", label: "Explain one idea from memory", target: 1, xpReward: 20 },
   ];
   let i = day.seed % extras.length;
   while (q.length < 3) q.push(extras[i++ % extras.length]);
@@ -81,6 +84,9 @@ export const BADGES: Badge[] = [
   { key: "boss-slayer", name: "Boss Slayer", desc: "Won your first boss battle", emoji: "⚔️" },
   { key: "untouchable", name: "Untouchable", desc: "Perfect score in a boss battle", emoji: "🛡️" },
   { key: "comeback-kid", name: "Comeback Kid", desc: "Came back after a break", emoji: "🪃" },
+  { key: "first-recall", name: "Out Loud", desc: "Explained a concept from memory", emoji: "🗣️" },
+  { key: "teacher", name: "The Teacher", desc: "Explained 10 concepts from memory", emoji: "🎓" },
+  { key: "slept-on-it", name: "Slept On It", desc: "Did 5 next-day recalls on the day they were due", emoji: "🌙" },
   { key: "deep-diver", name: "Deep Diver", desc: "Finished 3 tutor sessions", emoji: "🤿" },
   { key: "honest-reporter", name: "Honest Reporter", desc: "Filed 10 study reports", emoji: "📝" },
   { key: "first-mastery", name: "In Bloom", desc: "Mastered your first concept", emoji: "🌸" },

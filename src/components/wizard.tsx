@@ -3,21 +3,45 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, FileUp, BookOpen, ClipboardPaste, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileUp, BookOpen, ClipboardPaste, Sparkles, Plus, X, Check } from "lucide-react";
 import { addDays, formatDate } from "@/lib/dates";
+import { splitTopics } from "@/lib/topics";
 
 const EMOJIS = ["📘", "🧮", "🧪", "🧠", "💻", "🌍", "🎵", "⚖️", "📈", "🩺", "🗣️", "🎨"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const STYLES = [
-  { key: "AUTO", title: "Auto", emoji: "✨", body: "Let QPrep pick the best method for each concept." },
-  { key: "SOCRATIC", title: "Socratic", emoji: "🤔", body: "The tutor asks questions and makes you reason it out. Best for ideas and arguments." },
-  { key: "WORKED_EXAMPLE", title: "Worked examples", emoji: "✍️", body: "See it solved step by step, then try with less and less help. Best for methods and calculations." },
+const RETAIN = [
+  { key: "EXAM", title: "Until the test", emoji: "🎯", body: "Peak on the day. Reviews are packed in before your deadline, with a final recall two days before." },
+  { key: "MONTHS", title: "For the next few months", emoji: "🗓️", body: "Mastered by your deadline, then a light review every few weeks for three more months." },
+  { key: "YEARS", title: "For good", emoji: "🌳", body: "Mastered by your deadline, then a short review every month or two for as long as you keep the quest." },
+];
+// The one method every quest uses. Numbers are effect sizes from the research summary in docs/research.
+const METHOD = [
+  { emoji: "📖", title: "Understand it once", body: "Read actively and ask why it is true. No rereading: it only feels like learning." },
+  { emoji: "🧠", title: "Explain it from memory", body: "Material closed, in your own words. Recalling beats rereading on every delayed test." },
+  { emoji: "✅", title: "Check and fix", body: "See what you missed. Feedback after recall nearly doubles its effect." },
+  { emoji: "🌙", title: "Recall it again tomorrow", body: "After a night's sleep, when forgetting is steepest. Then at widening gaps." },
+  { emoji: "🌱", title: "Keep it alive", body: "Short mixed reviews, timed to how long you need it. Nothing is dropped once learned." },
 ];
 
-export function Wizard({ today, aiConnected }: { today: string; aiConnected: boolean }) {
+type Props = {
+  today: string;
+  /** mock = no AI on this server and no key; exhausted = free credit used up. */
+  ai: "mock" | "free" | "own" | "exhausted";
+  subjects: { id: string; name: string; emoji: string }[];
+  initial?: { subjectId?: string; title?: string; plannedId?: string };
+};
+
+export function Wizard({ today, ai, subjects, initial }: Props) {
   const router = useRouter();
+  const aiConnected = ai === "free" || ai === "own";
   const [step, setStep] = useState(0);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [subjectId, setSubjectId] = useState<string>(initial?.subjectId && subjects.some((x) => x.id === initial.subjectId) ? initial.subjectId : "");
+  const [subjectName, setSubjectName] = useState("");
+  const [newSubject, setNewSubject] = useState(subjects.length === 0);
+  const [later, setLater] = useState<string[]>([]);
+  const [oneTopic, setOneTopic] = useState(false);
+  const several = oneTopic ? [] : splitTopics(title);
   const [goal, setGoal] = useState("");
   const [focus, setFocus] = useState("");
   const [emoji, setEmoji] = useState("📘");
@@ -28,13 +52,13 @@ export function Wizard({ today, aiConnected }: { today: string; aiConnected: boo
   const [minutes, setMinutes] = useState(30);
   const [days, setDays] = useState([true, true, true, true, true, true, true]);
   const [time, setTime] = useState("18:00");
-  const [style, setStyle] = useState("AUTO");
+  const [retain, setRetain] = useState("MONTHS");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const canNext = [
-    source === "demo" || title.trim().length > 1,
+    source === "demo" || (title.trim().length > 1 && (newSubject ? subjectName.trim().length > 1 : !!subjectId)),
     source === "demo" || source === "open" || (source === "file" ? !!file : text.trim().split(/\s+/).length >= 150),
     days.some(Boolean),
     true,
@@ -45,6 +69,10 @@ export function Wizard({ today, aiConnected }: { today: string; aiConnected: boo
     setError(null);
     const fd = new FormData();
     fd.set("title", title);
+    if (newSubject) fd.set("subjectName", subjectName);
+    else fd.set("subjectId", subjectId);
+    if (initial?.plannedId) fd.set("plannedId", initial.plannedId);
+    if (later.length) fd.set("alsoPlan", later.join("\n"));
     fd.set("goal", goal);
     fd.set("focus", focus);
     fd.set("emoji", emoji);
@@ -55,7 +83,8 @@ export function Wizard({ today, aiConnected }: { today: string; aiConnected: boo
     fd.set("availability", JSON.stringify(days.map((d) => (d ? minutes : 0))));
     const [h, m] = time.split(":").map(Number);
     fd.set("preferredStartMin", String(h * 60 + m));
-    fd.set("tutorStyle", style);
+    fd.set("tutorStyle", "AUTO");
+    fd.set("retainGoal", retain);
     try {
       const res = await fetch("/api/topics", { method: "POST", body: fd });
       const data = await res.json();
@@ -68,10 +97,10 @@ export function Wizard({ today, aiConnected }: { today: string; aiConnected: boo
   }
 
   const sources = [
-    { key: "file" as const, Icon: FileUp, title: "Upload a book or notes", body: "PDF, TXT or Markdown. Every question will come strictly from this material." },
+    { key: "file" as const, Icon: FileUp, title: "Upload a book or notes", body: "PDF, TXT or Markdown. Every question will come strictly from this material. A whole book is fine: it is split into chapter-sized quests for you." },
     { key: "text" as const, Icon: ClipboardPaste, title: "Paste text", body: "Lecture notes, an article, a chapter — anything with a few paragraphs." },
     { key: "demo" as const, Icon: BookOpen, title: "Try the demo book", body: "“A Friendly Introduction to Probability” — 9 concepts, ready in seconds." },
-    { key: "open" as const, Icon: Sparkles, title: "No material — let AI build the course", body: aiConnected ? "The AI designs a syllabus and writes the lessons. Marked as AI-generated." : "Needs an AI model to be connected (see README). Not available in offline mode." },
+    { key: "open" as const, Icon: Sparkles, title: "No material — let AI build the course", body: aiConnected ? "The AI designs a syllabus and writes the lessons. Marked as AI-generated." : ai === "exhausted" ? "Needs AI credit. Add your own API key in Settings → AI model." : "Needs an AI model. Add your own API key in Settings → AI model." },
   ];
 
   return (
@@ -87,11 +116,46 @@ export function Wizard({ today, aiConnected }: { today: string; aiConnected: boo
           <div className="space-y-5">
             <div>
               <h1 className="display text-2xl font-semibold">What do you want to master?</h1>
-              <p className="text-muted">Be as specific as you like — it helps focus your plan.</p>
+              <p className="text-muted">Keep each quest to one chapter or theme. Related quests live together in a subject.</p>
+            </div>
+            {ai === "exhausted" && (
+              <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
+                Your free AI credits have run out. <Link href="/app/settings#ai" className="underline">Add your own API key</Link> to create new quests. The demo book still works.
+              </p>
+            )}
+            <div>
+              <span className="label" id="subject-label">Subject <span className="font-normal text-muted">(the big area, e.g. DevOps)</span></span>
+              {subjects.length > 0 && (
+                <div className="mb-2 flex flex-wrap gap-2" role="group" aria-labelledby="subject-label">
+                  {subjects.map((x) => (
+                    <button key={x.id} type="button" aria-pressed={!newSubject && subjectId === x.id} onClick={() => { setSubjectId(x.id); setNewSubject(false); }} className="choice btn btn-sm"><span aria-hidden>{x.emoji}</span> {x.name}</button>
+                  ))}
+                  <button type="button" aria-pressed={newSubject} onClick={() => setNewSubject(true)} className="choice btn btn-sm"><Plus size={14} /> New subject</button>
+                </div>
+              )}
+              {newSubject && <input className="input" value={subjectName} onChange={(e) => setSubjectName(e.target.value)} placeholder="e.g. DevOps, Statistics, Contract law" maxLength={60} aria-label="New subject name" />}
             </div>
             <div>
-              <label className="label" htmlFor="title">Name your quest</label>
-              <input id="title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Bayesian statistics, Organic chemistry, Contract law" maxLength={80} autoFocus />
+              <label className="label" htmlFor="title">Name this quest <span className="font-normal text-muted">(one chapter or theme)</span></label>
+              <input id="title" className="input" value={title} onChange={(e) => { setTitle(e.target.value); setOneTopic(false); }} placeholder="e.g. Docker basics, Bayes' theorem, Offer and acceptance" maxLength={80} />
+              {several.length > 0 && (
+                <div className="mt-2 rounded-xl bg-gold-soft p-3 text-sm" role="status">
+                  <p className="font-bold">This looks like {several.length} topics: {several.join(" · ")}</p>
+                  <p className="text-muted">Short, focused quests are easier to finish and to remember. Start with “{several[0]}” and keep the rest for later in the same subject.</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => { setTitle(several[0]); setLater([...new Set([...later, ...several.slice(1)])].slice(0, 6)); }}>Make separate quests</button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOneTopic(true)}>It&apos;s one topic</button>
+                  </div>
+                </div>
+              )}
+              {later.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
+                  <span className="font-bold text-muted">Saved for later:</span>
+                  {later.map((t) => (
+                    <span key={t} className="chip">{t}<button type="button" aria-label={`Remove ${t}`} onClick={() => setLater(later.filter((x) => x !== t))}><X size={12} /></button></span>
+                  ))}
+                </div>
+              )}
             </div>
             <div>
               <label className="label" htmlFor="goal">Your goal <span className="font-normal text-muted">(optional)</span></label>
@@ -105,7 +169,7 @@ export function Wizard({ today, aiConnected }: { today: string; aiConnected: boo
               <span className="label">Pick an icon</span>
               <div className="flex flex-wrap gap-2">
                 {EMOJIS.map((e) => (
-                  <button key={e} type="button" onClick={() => setEmoji(e)} aria-pressed={emoji === e} className={`grid h-11 w-11 place-items-center rounded-xl border-2 text-xl ${emoji === e ? "border-primary bg-primary-soft" : "border-line"}`}>{e}</button>
+                  <button key={e} type="button" onClick={() => setEmoji(e)} aria-pressed={emoji === e} className="choice grid h-11 w-11 place-items-center rounded-xl text-xl">{e}</button>
                 ))}
               </div>
             </div>
@@ -124,9 +188,9 @@ export function Wizard({ today, aiConnected }: { today: string; aiConnected: boo
               {sources.map(({ key, Icon, title: t, body }) => {
                 const disabled = key === "open" && !aiConnected;
                 return (
-                  <button key={key} type="button" disabled={disabled} onClick={() => setSource(key)} aria-pressed={source === key} className={`flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${source === key ? "border-primary bg-primary-soft" : "border-line hover:bg-card2"} ${disabled ? "cursor-not-allowed opacity-55" : ""}`}>
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-card text-primary"><Icon size={20} /></span>
-                    <span><span className="block font-extrabold">{t}</span><span className="block text-sm text-muted">{body}</span></span>
+                  <button key={key} type="button" disabled={disabled} onClick={() => setSource(key)} aria-pressed={source === key} className={`choice flex items-start gap-3 rounded-2xl p-4 text-left ${disabled ? "opacity-55" : ""}`}>
+                    <span className="choice-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl"><Icon size={20} /></span>
+                    <span><span className="block font-extrabold">{t}</span><span className="choice-sub block text-sm">{body}</span></span>
                   </button>
                 );
               })}
@@ -159,9 +223,9 @@ export function Wizard({ today, aiConnected }: { today: string; aiConnected: boo
               <span className="label">When do you want to have mastered it?</span>
               <div className="flex flex-wrap gap-2">
                 {[[14, "2 weeks"], [30, "1 month"], [60, "2 months"], [90, "3 months"]].map(([d, l]) => (
-                  <button key={d} type="button" onClick={() => setDeadline(addDays(today, d as number))} className={`btn btn-sm ${deadline === addDays(today, d as number) ? "btn-primary" : "btn-ghost"}`}>{l}</button>
+                  <button key={d} type="button" aria-pressed={deadline === addDays(today, d as number)} onClick={() => setDeadline(addDays(today, d as number))} className="choice btn btn-sm">{l}</button>
                 ))}
-                <button type="button" onClick={() => setDeadline("")} className={`btn btn-sm ${deadline === "" ? "btn-primary" : "btn-ghost"}`}>No deadline</button>
+                <button type="button" aria-pressed={deadline === ""} onClick={() => setDeadline("")} className="choice btn btn-sm">No deadline</button>
               </div>
               <input type="date" className="input mt-2 max-w-56" value={deadline} min={addDays(today, 1)} onChange={(e) => setDeadline(e.target.value)} aria-label="Deadline date" />
               {deadline && <p className="mt-1 text-sm text-muted">Target: {formatDate(deadline, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>}
@@ -170,15 +234,15 @@ export function Wizard({ today, aiConnected }: { today: string; aiConnected: boo
               <span className="label">Minutes per study day</span>
               <div className="flex flex-wrap gap-2">
                 {[10, 15, 30, 45, 60, 90].map((m) => (
-                  <button key={m} type="button" onClick={() => setMinutes(m)} className={`btn btn-sm ${minutes === m ? "btn-primary" : "btn-ghost"}`}>{m} min</button>
+                  <button key={m} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)} className="choice btn btn-sm">{m} min</button>
                 ))}
               </div>
             </div>
             <div>
-              <span className="label">Study days <span className="font-normal text-muted">(rest days never break your streak)</span></span>
+              <span className="label">Study days <span className="font-normal text-muted">(filled = study day; tap to switch a day off. Rest days never break your streak)</span></span>
               <div className="flex gap-1.5">
                 {DAYS.map((d, i) => (
-                  <button key={d} type="button" aria-pressed={days[i]} onClick={() => setDays(days.map((v, k) => (k === i ? !v : v)))} className={`h-11 flex-1 rounded-xl text-sm font-bold ${days[i] ? "bg-primary text-on-primary" : "bg-card2 text-muted"}`}>{d}</button>
+                  <button key={d} type="button" aria-pressed={days[i]} onClick={() => setDays(days.map((v, k) => (k === i ? !v : v)))} className="choice flex h-12 flex-1 flex-col items-center justify-center rounded-xl text-xs font-bold sm:text-sm">{d}{days[i] ? <Check size={12} aria-hidden /> : <span className="h-3" />}</button>
                 ))}
               </div>
             </div>
@@ -191,22 +255,34 @@ export function Wizard({ today, aiConnected }: { today: string; aiConnected: boo
         {step === 3 && (
           <div className="space-y-4">
             <div>
-              <h1 className="display text-2xl font-semibold">How should your AI tutor teach?</h1>
-              <p className="text-muted">Whenever you want to learn a concept with the tutor instead of reading.</p>
+              <h1 className="display text-2xl font-semibold">How long should it last?</h1>
+              <p className="text-muted">This sets how your reviews are spaced. The right gap depends on how long you need to remember.</p>
             </div>
             <div className="grid gap-3">
-              {STYLES.map((s) => (
-                <button key={s.key} type="button" onClick={() => setStyle(s.key)} aria-pressed={style === s.key} className={`flex items-start gap-3 rounded-2xl border-2 p-4 text-left ${style === s.key ? "border-primary bg-primary-soft" : "border-line hover:bg-card2"}`}>
-                  <span className="text-2xl" aria-hidden>{s.emoji}</span>
-                  <span><span className="block font-extrabold">{s.title}</span><span className="block text-sm text-muted">{s.body}</span></span>
+              {RETAIN.map((r) => (
+                <button key={r.key} type="button" onClick={() => setRetain(r.key)} aria-pressed={retain === r.key} className="choice flex items-start gap-3 rounded-2xl p-4 text-left">
+                  <span className="text-2xl" aria-hidden>{r.emoji}</span>
+                  <span><span className="block font-extrabold">{r.title}</span><span className="choice-sub block text-sm">{r.body}</span></span>
                 </button>
               ))}
             </div>
+            <div className="rounded-2xl bg-card2 p-4">
+              <h2 className="font-extrabold">How you will learn it</h2>
+              <p className="text-sm text-muted">One method, the same for every quest, built on what the research on memory agrees on.</p>
+              <ol className="mt-3 space-y-2.5">
+                {METHOD.map((m, i) => (
+                  <li key={m.title} className="flex items-start gap-3 text-sm">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-card text-lg" aria-hidden>{m.emoji}</span>
+                    <span><b>{i + 1}. {m.title}.</b> <span className="text-muted">{m.body}</span></span>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
         )}
-        {error && <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{error}</p>}
+        {error && <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{error}{error.includes("Settings") && <> <Link href="/app/settings#ai" className="underline">Open settings</Link></>}</p>}
         <div className="mt-7 flex items-center justify-between gap-3">
-          <button type="button" className="btn btn-ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0 || busy}><ArrowLeft size={16} /> Back</button>
+          <button type="button" className="btn btn-ghost !px-3 sm:!px-4" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0 || busy}><ArrowLeft size={16} /> <span className={step === 3 ? "sr-only sm:not-sr-only" : ""}>Back</span></button>
           {step < 3 ? (
             <button type="button" className="btn btn-primary" disabled={!canNext} onClick={() => setStep(step + 1)}>Next <ArrowRight size={16} /></button>
           ) : (

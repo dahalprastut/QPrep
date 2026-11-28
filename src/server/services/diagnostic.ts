@@ -3,7 +3,7 @@ import { db, j } from "../db";
 import { nowFor, todayFor } from "../clock";
 import { initState, pickNext, applyAnswer, shouldStop, evidence, buildResult, type DConcept, type DState, type DiagnosticResult } from "../engine/diagnostic";
 import { classifyError } from "../engine/mastery";
-import { schedule } from "../engine/srs";
+import { schedule, retainGoalOf, maxIntervalFor } from "../engine/srs";
 import { plan, type Estimate } from "../engine/planner";
 import { XP } from "../engine/gamification";
 import { callJson } from "../llm/gateway";
@@ -80,8 +80,9 @@ async function finishDiagnostic(topic: Topic, user: User, diagId: string, state:
     const known = c.diagnosed === "KNOWN" && !!pr && pr.correct > 0 && c.p >= 0.85;
     if (known) {
       // Already known: skip teaching, but confirm with a couple of spaced reviews.
-      const card = schedule(null, 4, now, dtd);
-      const due = new Date(now.getTime() + Math.min(card.scheduledDays, 2 + (k++ % 4)) * 86400000);
+      // These were not learned today, so they skip the next-day review and are spread over the coming days.
+      const card = schedule(null, 4, now, dtd, retainGoalOf(topic.retainGoal));
+      const due = new Date(now.getTime() + Math.min(maxIntervalFor(dtd, retainGoalOf(topic.retainGoal), 2), 2 + (k++ % 4)) * 86400000);
       await db.concept.update({ where: { id: c.id }, data: { pKnown: c.p, diagnosed: c.diagnosed, misconceptionsJson: JSON.stringify(c.misconceptions), status: "REVIEWING", remainingFraction: 0, learnedAt: now, due, stability: card.stability, fsrsDifficulty: card.difficulty, scheduledDays: card.scheduledDays, reps: 2, lapses: 0, fsrsState: card.state, learningSteps: card.learningSteps, lastReview: now } });
     } else {
       await db.concept.update({ where: { id: c.id }, data: { pKnown: c.p, diagnosed: c.diagnosed, misconceptionsJson: JSON.stringify(c.misconceptions), status: "LOCKED", remainingFraction: 1 } });

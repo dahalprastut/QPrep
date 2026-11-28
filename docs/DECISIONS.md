@@ -41,6 +41,70 @@ Where the build differs from `BUILD_PLAN.md`, and choices the plan left open.
 - **JSON mode + Zod validation with one repair retry** is used everywhere, because not every provider supports
   JSON-schema output.
 
+## The learning method (from `docs/research/how-to-learn-and-remember.html`)
+One method for every learner. They are asked what they need (deadline, minutes, how long it must last), not which
+technique to use: choosing between techniques is exactly where learners go wrong, because the weak ones feel best.
+
+| Finding | What the app does |
+|---|---|
+| Retrieval practice beats re-exposure; recall beats recognition | A learn session is Understand → **explain it from memory** (material closed) → check → quiz. Quiz choices stay hidden until the learner has tried to answer. In each review round the best-established concept is reviewed by free recall instead of a question. |
+| Feedback nearly doubles the testing effect | Every recall is checked against the concept's key points (by the model, or by the learner offline); every question shows why the answer is right. A blank recall still gets the feedback. |
+| Keep testing what was already recalled | Nothing leaves the review rota. After 100% the plan keeps scheduling upkeep reviews until the retention goal is met. |
+| First review within a day, after sleep | The first gap is always one day. That review earns a small bonus and leads the reminder. |
+| Gap ≈ a share of the retention interval, shrinking as it grows | `gapShare()`: 25% of a week, ~30% of one to two months, 7% of a year. The horizon is days to the deadline plus the retention goal (0 / 90 / 365 days). |
+| No schedule is magic; spacing and retrieving matter more than the progression | The 1-3-7-14-30-60 ladder is only an upper bound per review. FSRS can ask for less. |
+| Tune by feel: effortful but successful | A clean recall moves up a rung, an effortful one repeats the rung, a failed one goes back to the next day. |
+| Work backwards from the test | No gap jumps past two days before the deadline, so everything is recalled once more just before it. |
+| Elaboration, teaching without notes | The recall step asks for an explanation "as if teaching a beginner", including why. Guide and tutor prompts ask "why" and for step-by-step self-explanation. |
+| Interleaving, except for vocabulary | Review rounds mix milestones. The outline call flags vocabulary-like material, which stays in blocks. |
+| Dual coding | Guide and recall step ask the learner to sketch it themselves. |
+| Rereading and summarising build familiarity, not memory | The study screen says so and offers one active read, then closes the material. |
+
+- **Mastered** now also needs a clean recall after a real gap (7 days, or 15% of a short deadline window). Before,
+  two close reviews could reach 100%. Until a concept is mastered its gap never exceeds that proven gap, so a weak
+  learner is not left waiting weeks for the next attempt.
+- **Key points** per concept (3-5 statements) come from the extraction call, or from the offline heuristic (summary
+  plus defining sentences). They are what a recall is checked against. Older quests get theirs on first use.
+- **Self-check offline.** Without a model the learner ticks the points their explanation had. It is self-report,
+  like the old confidence slider it replaces, but anchored to concrete statements.
+- **The tutor-style choice left the wizard** (still in plan settings). The wizard asks for the retention goal instead.
+- **Honest limits.** The research page itself notes that no fixed schedule has been validated as a package and that
+  most evidence is for factual recall at short delays; the ladder and thresholds are our application of it, tunable
+  in `engine/config.ts`. Covert recall before multiple choice is our reading of "answer before you flip the card".
+
+## AI access per learner
+- **Three ways a call is paid for**, decided per learner in `gateway.ts`: their own API key if they saved one;
+  otherwise the server's shared key, up to `LLM_FREE_CREDIT_USD` (default $1) each; otherwise the offline generator.
+- **How "credit left" is known.** Providers do not report spend per end user, so QPrep keeps its own ledger: every
+  call on the shared key writes an `LlmCall` row with the token counts the provider returned, priced with
+  `LLM_PRICE_IN` / `LLM_PRICE_OUT`, and tagged with the learner. Credit left = limit minus the sum of their rows. It
+  is as accurate as those two prices; a streamed reply without usage data is estimated from its length.
+- **`LLM_BUDGET_USD` is now the cap for the shared key across all accounts**, on top of the per-learner limit. It is
+  the owner's real exposure. When it is reached, learners are told free credit is unavailable and asked for a key.
+- **When credit runs out** AI features stop with a message that says so and links to Settings. Reviews, plans and
+  reminders never used the model and keep working. New quests are refused up front (the demo book still builds,
+  offline) so that a build does not fail halfway. There is no silent fallback to offline questions for own material.
+- **Own keys** (DeepSeek, Qwen, Claude, ChatGPT, Kimi) are checked with the provider's free model-list request,
+  stored AES-256-GCM encrypted (`APP_SECRET`, or a generated `data/secret.key`), never sent back to the browser,
+  and never counted against credit. Base URLs are fixed presets, not user input, so the server cannot be pointed at
+  arbitrary hosts. Qwen and Kimi have separate international and mainland-China endpoints.
+- **Claude uses the official Anthropic SDK** (Messages API), not an OpenAI-compatible shim: default
+  `claude-opus-5-5`, adaptive thinking at low effort, no sampling parameters, and server-side refusal fallback on the
+  models that support it. The other four share the OpenAI-style client, which retries once without a parameter a
+  provider rejects (`max_tokens` → `max_completion_tokens`, `temperature`, `response_format`).
+
+## Subjects and quest size
+- **Subject → quests.** A subject is only a grouping (no plan of its own). A quest is meant to be one chapter or
+  theme; each quest keeps its own knowledge map, skill check, plan and deadline.
+- **Big material is split automatically** (`groupChapters`): consecutive chapters are packed into quests of at most
+  `CFG.ingest.maxWordsPerQuest` (8,000) words; a chapter is never cut. The first quest is built; the others are
+  created as `QUEUED` with their chapters saved, and are built (and paid for) only when the learner starts them.
+- **Planned quests.** When a quest name holds several topics ("Docker and AWS") the wizard offers to split it; the
+  extra topics become `QUEUED` placeholders without material, which open the wizard pre-filled.
+- **One model call never sees the whole book.** Concept extraction reads a chapter in windows of
+  `CFG.ingest.extractWindowChars`, passing only the names of earlier concepts. Before this, the part of a chapter
+  beyond about 4,000 words was silently ignored.
+
 ## Not built yet
 EPUB upload, OCR for scanned PDFs, an in-app PDF viewer (passages are shown as text with page numbers), email
 reminders, streak repair, admin usage page, data export of everything (per-topic Markdown export exists).

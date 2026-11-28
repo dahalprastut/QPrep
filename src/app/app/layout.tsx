@@ -9,6 +9,8 @@ import { levelInfo } from "@/server/engine/gamification";
 import { Logo } from "@/components/ui";
 import { TimeBanner } from "@/components/time-banner";
 import { PwaSetup } from "@/components/pwa";
+import { aiStatus } from "@/server/llm/gateway";
+import { CreditMeter } from "@/components/ai-settings";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   let user = await requireUser();
@@ -16,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   await tick(user).catch(() => null);
   const unread = await db.notification.count({ where: { userId: user.id, readAt: null } });
   const lvl = levelInfo(user.xp);
+  const ai = await aiStatus(user.id);
   return (
     <div className="flex min-h-dvh flex-col">
       {timeTravelEnabled() && user.timeOffsetMin > 0 && <TimeBanner days={Math.round((user.timeOffsetMin / 1440) * 10) / 10} />}
@@ -41,6 +44,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href="/app/settings" className="hidden h-10 w-10 place-items-center rounded-xl hover:bg-card2 sm:grid" aria-label="Settings"><Settings size={20} /></Link>
           </div>
         </div>
+        {/* Free AI credit: always in view, one slim row that fits a phone. Tapping it opens the key settings. */}
+        {ai.mode === "free" && (
+          <Link href="/app/settings#ai" className="block border-t border-line hover:bg-card2" aria-label="Free AI credit. Open AI settings">
+            <div className="mx-auto max-w-5xl px-4 py-1.5"><CreditMeter spent={ai.spent} limit={ai.limit} compact /></div>
+          </Link>
+        )}
+        {ai.mode === "exhausted" && (
+          <Link href="/app/settings#ai" className="block border-t border-line bg-danger-soft text-danger">
+            <div className="mx-auto max-w-5xl px-4 py-1.5 text-xs font-bold">{ai.reason === "user" ? "Your free AI credits have run out." : "Free AI credits are not available right now."} <span className="underline">Add your own API key</span></div>
+          </Link>
+        )}
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-5 sm:pb-12">{children}</main>
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 backdrop-blur sm:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} aria-label="Main">

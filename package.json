@@ -16,6 +16,7 @@
     "db:seed": "SEED_DAYS=12 ENABLE_TIME_TRAVEL=true tsx scripts/simulate.ts 0.8 45 5"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@prisma/client": "^6.19.3",
     "canvas-confetti": "^1.9.4",
     "katex": "^0.19.1",

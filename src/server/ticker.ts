@@ -11,7 +11,7 @@ export function startTicker() {
   void resumeIngestions().catch(() => {});
   g.__qprepTicker = setInterval(async () => {
     try {
-      const users = await db.user.findMany({ where: { topics: { some: { status: "ACTIVE" } } } });
+      const users = await db.user.findMany({ where: { topics: { some: { status: { in: ["ACTIVE", "COMPLETED"] } } } } });
       for (const u of users) {
         const fresh = await ensureFresh(u);
         await tick(fresh);

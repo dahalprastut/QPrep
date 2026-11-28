@@ -15,9 +15,9 @@ export function Ring({ pct, size = 64, stroke = 7, children, color = "var(--prim
   );
 }
 
-export function Bar({ pct, color = "var(--primary)", height = 10, className = "" }: { pct: number; color?: string; height?: number; className?: string }) {
+export function Bar({ pct, color = "var(--primary)", height = 10, className = "", label }: { pct: number; color?: string; height?: number; className?: string; label?: string }) {
   return (
-    <div className={`w-full overflow-hidden rounded-full bg-line ${className}`} style={{ height }} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={`w-full overflow-hidden rounded-full bg-line ${className}`} style={{ height }} role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
       <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, pct))}%`, background: color, transition: "width .6s ease" }} />
     </div>
   );

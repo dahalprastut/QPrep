@@ -1,6 +1,6 @@
 import { CFG } from "./config";
 import { addDays, diffDays, weekday } from "@/lib/dates";
-import { schedule, isMastered, targetStability, type Card } from "./srs";
+import { schedule, isMastered, targetStability, provenGap, type Card, type RetainGoal } from "./srs";
 
 /**
  * Deterministic day-by-day planner. It simulates the future (assuming reviews go well) and lays out
@@ -37,6 +37,8 @@ export type PlannerInput = {
   usedMinutesToday?: number; // minutes of tasks already completed today
   lockedToday?: LockedTask[]; // tasks in progress today: kept as they are and assumed to get finished
   uniformBudget?: number; // what-if: same minutes on every study day
+  retain?: RetainGoal; // how long the knowledge must last; shapes the review gaps
+  maintainUntil?: string | null; // keep scheduling reviews of mastered concepts until this date (never drop them from testing)
 };
 
 export type PTask = { date: string; type: "REVIEW" | "RELEARN" | "MILESTONE_TEST" | "LEARN"; conceptIds: string[]; milestoneId?: string; estMinutes: number; partLabel?: string; fraction: number };
@@ -70,6 +72,7 @@ type Sim = PConcept & { simCard: Card | null; learned: boolean; mastered: boolea
 export function plan(input: PlannerInput): PlannerOutput {
   const windowDays = input.deadline ? Math.max(1, diffDays(input.startDate, input.deadline)) : null;
   const target = targetStability(windowDays);
+  const minGap = provenGap(windowDays);
   const sim = new Map<string, Sim>();
   for (const c of input.concepts) {
     const learned = c.status === "REVIEWING" || c.status === "MASTERED";
@@ -97,9 +100,13 @@ export function plan(input: PlannerInput): PlannerOutput {
     });
   const reviewSim = (c: Sim, date: string) => {
     const dtd = input.deadline ? diffDays(date, input.deadline) : null;
-    c.simCard = schedule(c.simCard, 3, noon(date), dtd);
+    const gapDays = c.simCard?.lastReview ? diffDays(c.simCard.lastReview.toISOString().slice(0, 10), date) : 0;
+    const before = c.simCard;
+    c.simCard = schedule(before, 3, noon(date), dtd, input.retain);
     c.pKnown = Math.min(0.99, c.pKnown + (1 - c.pKnown) * 0.5);
-    c.mastered = isMastered({ pKnown: c.pKnown, reps: c.simCard.reps, stability: c.simCard.stability }, target);
+    c.mastered = c.mastered || isMastered({ pKnown: c.pKnown, reps: c.simCard.reps, stability: c.simCard.stability, gapDays }, target, minGap);
+    // Long gaps are for upkeep. Until a concept is mastered it comes back within the proven gap.
+    if (!c.mastered && c.simCard.scheduledDays > minGap) c.simCard = schedule(before, 3, noon(date), dtd, input.retain, minGap);
   };
   const learnSim = (c: Sim, date: string) => {
     const dtd = input.deadline ? diffDays(date, input.deadline) : null;
@@ -107,16 +114,21 @@ export function plan(input: PlannerInput): PlannerOutput {
     c.needsRelearn = false;
     c.remainingFraction = 0;
     c.pKnown = Math.max(c.pKnown, 0.85);
-    c.simCard = schedule(null, 3, noon(date), dtd);
+    c.simCard = schedule(null, 3, noon(date), dtd, input.retain);
   };
   const allDone = () => scoped.every((c) => c.mastered);
 
-  if (!scoped.length || allDone()) {
+  // Mastered is not finished: recalled items stay in testing for as long as the learner needs the knowledge.
+  const upkeep = (date: string) => !!input.maintainUntil && date <= input.maintainUntil;
+  if (!scoped.length || (allDone() && !upkeep(input.today))) {
     return { tasks, projectedCompletion: input.today, allLearnedDate: input.today, feasibility: "ON_TRACK", totalMinutes: 0, learnMinutes: 0, reviewMinutes: 0, studyDays: 0 };
   }
 
+  if (allDone()) projectedCompletion = input.today;
   for (let i = 0; i < CFG.plan.horizonDays; i++) {
     const date = addDays(input.today, i);
+    const done = !!projectedCompletion; // everything is mastered: only upkeep reviews from here on
+    if (done && (!upkeep(date) || i > CFG.plan.upkeepHorizonDays)) break;
     let budget = budgetFor(date, input);
     const dayTasks: PTask[] = [];
     const learnedToday = new Set<string>();
@@ -140,7 +152,6 @@ export function plan(input: PlannerInput): PlannerOutput {
     }
     if (budget <= 0) {
       if (i === 0 && allDone()) projectedCompletion = date;
-      if (projectedCompletion) break;
       continue;
     }
     let used = 0;
@@ -159,13 +170,13 @@ export function plan(input: PlannerInput): PlannerOutput {
         const est = Math.max(1, Math.ceil(group.length * CFG.plan.reviewMinutes));
         dayTasks.push({ date, type: "REVIEW", conceptIds: group.map((c) => c.id), estMinutes: est, fraction: 1 });
         used += est;
-        reviewMinutes += est;
+        if (!done) reviewMinutes += est;
       }
       picked.forEach((c) => reviewSim(c, date));
     }
 
     // 2. Refreshers for concepts whose quiz or review did not go well.
-    for (const c of scoped.filter((x) => x.needsRelearn && !x.learned && !learnedToday.has(x.id))) {
+    for (const c of done ? [] : scoped.filter((x) => x.needsRelearn && !x.learned && !learnedToday.has(x.id))) {
       if (used > 0 && used + CFG.plan.relearnMinutes > budget) break;
       dayTasks.push({ date, type: "RELEARN", conceptIds: [c.id], estMinutes: CFG.plan.relearnMinutes, fraction: 1 });
       used += CFG.plan.relearnMinutes;
@@ -175,7 +186,7 @@ export function plan(input: PlannerInput): PlannerOutput {
     }
 
     // 3. Milestone tests ("boss battles") once every concept of the milestone has been learned on an earlier day.
-    for (const m of [...input.milestones].sort((a, b) => a.ordinal - b.ordinal)) {
+    for (const m of done ? [] : [...input.milestones].sort((a, b) => a.ordinal - b.ordinal)) {
       if (bossDone.get(m.id) || (i === 0 && m.blockedToday)) continue;
       const mc = scoped.filter((c) => c.milestoneId === m.id);
       if (!mc.length || !mc.every((c) => c.learned && !learnedToday.has(c.id))) continue;
@@ -188,7 +199,7 @@ export function plan(input: PlannerInput): PlannerOutput {
     }
 
     // 4. New learning, in prerequisite-respecting book order.
-    for (const c of scoped) {
+    for (const c of done ? [] : scoped) {
       const remaining = budget - used;
       if (remaining < 5) break;
       if (c.learned || learnedToday.has(c.id) || !prereqsOk(c)) continue;
@@ -216,14 +227,11 @@ export function plan(input: PlannerInput): PlannerOutput {
       // Shown order: warm up with reviews, then refreshers, new learning, and finish with the boss battle.
       const rank = { REVIEW: 0, RELEARN: 1, LEARN: 2, MILESTONE_TEST: 3 } as const;
       dayTasks.sort((a, b) => rank[a.type] - rank[b.type]);
-      studyDays++;
+      if (!done) studyDays++;
       tasks.push(...dayTasks);
     }
     if (!allLearnedDate && scoped.every((c) => c.learned)) allLearnedDate = date;
-    if (allDone()) {
-      projectedCompletion = date;
-      break;
-    }
+    if (!projectedCompletion && allDone()) projectedCompletion = date;
   }
 
   let feasibility: Feasibility = "ON_TRACK";

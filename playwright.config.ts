@@ -18,6 +18,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/login`,
     reuseExistingServer: true,
     timeout: 120_000,
-    env: { LLM_PROVIDER: "mock", ENABLE_TIME_TRAVEL: "true" },
+    // LLM_BYOK_BASE_URL points "bring your own key" at a closed local port: the tests never reach a real provider.
+    env: { NEXT_DIST_DIR: ".next-e2e", LLM_PROVIDER: "mock", ENABLE_TIME_TRAVEL: "true", LLM_BYOK_BASE_URL: "http://127.0.0.1:9/v1" },
   },
 });

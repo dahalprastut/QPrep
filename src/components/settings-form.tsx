@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { Bell, Clock3, LogOut } from "lucide-react";
 import { updateSettingsAction, subscribePushAction, testPushAction, timeTravelAction, logoutAction, deleteAccountAction } from "@/app/actions";
 import { enablePush } from "./pwa";
+import { AiSettings } from "./ai-settings";
+import type { AiStatus } from "@/lib/ai-providers";
 
 type U = { name: string; email: string; timezone: string; quietStartMin: number; quietEndMin: number; maxNotifsPerDay: number; pushEnabled: boolean; soundsEnabled: boolean };
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const mins = (s: string) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
 
-export function SettingsForm({ user, vapidPublicKey, pushDevices, timeTravel, offsetDays, nowLabel, ai }: { user: U; vapidPublicKey: string; pushDevices: number; timeTravel: boolean; offsetDays: number; nowLabel: string; ai: { mock: boolean; model: string; spent: number; budget: number; calls: number } }) {
+export function SettingsForm({ user, vapidPublicKey, pushDevices, timeTravel, offsetDays, nowLabel, ai }: { user: U; vapidPublicKey: string; pushDevices: number; timeTravel: boolean; offsetDays: number; nowLabel: string; ai: AiStatus }) {
   const router = useRouter();
   const [name, setName] = useState(user.name);
   const [qs, setQs] = useState(hhmm(user.quietStartMin));
@@ -73,14 +75,7 @@ export function SettingsForm({ user, vapidPublicKey, pushDevices, timeTravel, of
         </section>
       )}
 
-      <section className="card space-y-2 p-5">
-        <h2 className="font-extrabold">AI model</h2>
-        {ai.mock ? (
-          <p className="text-sm text-muted">Running in <b className="text-ink">offline mode</b>: the demo book has hand-written questions; other material gets simple auto-generated ones and a scripted tutor. Connect a real model (see the README) for much better questions, study guides and tutoring.</p>
-        ) : (
-          <p className="text-sm text-muted">Connected to <b className="text-ink">{ai.model}</b>. Spent ${ai.spent.toFixed(4)} of the ${ai.budget.toFixed(2)} budget over {ai.calls} calls. Calls stop automatically at the budget.</p>
-        )}
-      </section>
+      <AiSettings status={ai} onSaved={say} />
 
       <section className="card flex flex-wrap items-center justify-between gap-3 p-5">
         <form action={logoutAction}><button className="btn btn-ghost"><LogOut size={16} /> Log out</button></form>

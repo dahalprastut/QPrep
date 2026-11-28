@@ -7,12 +7,16 @@ import { createSession, destroySession, hashPassword, verifyPassword, requireUse
 import { nowFor, todayFor, timeTravelEnabled } from "@/server/clock";
 import { startDiagnostic, answerDiagnostic, diagnosticView, acceptPlan } from "@/server/services/diagnostic";
 import { whatIf, recomputePlan, ensureFresh } from "@/server/services/plan";
-import { startTask, submitReport, answerRun, runView, getGuide, createReviewRun, createBossRun } from "@/server/services/learn";
+import { startTask, submitReport, answerRun, runView, getGuide, createReviewRun, createBossRun, checkRecall, answerRecall } from "@/server/services/learn";
 import { startTutor, wrapUpTutor } from "@/server/services/tutor";
 import { bumpQuest } from "@/server/services/game";
 import { runIngestion } from "@/server/ingestion/pipeline";
 import { sendPush, tick, notify } from "@/server/services/notify";
 import { budgetFor } from "@/server/engine/planner";
+import { aiStatus } from "@/server/llm/gateway";
+import { saveOwnKey, setOwnModel, removeOwnKey, type SaveKeyResult } from "@/server/services/ai";
+import { OUT_OF_CREDIT, POOL_EMPTY } from "@/lib/ai-providers";
+import { addDays } from "@/lib/dates";
 
 type FormState = { error?: string } | undefined;
 
@@ -78,9 +82,20 @@ export async function startTaskAction(topicId: string, taskId: string) {
   redirect(url);
 }
 
-export async function submitReportAction(topicId: string, sessionId: string, r: { minutes: number; coveragePct: number; difficulty: number; confidence: number; notes: string }) {
+export async function submitReportAction(topicId: string, sessionId: string, r: { minutes: number; coveragePct: number; difficulty: number; confidence: number; notes: string; recall?: { text: string; covered: number; total: number } }) {
   const { user, topic } = await requireTopic(topicId);
   return submitReport(topic, user, sessionId, r);
+}
+
+/** Feedback on a closed-book explanation of one concept. */
+export async function checkRecallAction(topicId: string, conceptId: string, text: string) {
+  const { topic } = await requireTopic(topicId);
+  return checkRecall(topic, conceptId, String(text ?? "").slice(0, 6000));
+}
+
+export async function answerRecallAction(topicId: string, runId: string, a: { conceptId: string; text: string; covered: number; total: number; latencyMs: number }) {
+  const { user, topic } = await requireTopic(topicId);
+  return answerRecall(topic, user, runId, { ...a, text: String(a.text ?? "").slice(0, 6000) });
 }
 
 export async function answerRunAction(topicId: string, runId: string, a: { questionId: string; optionId: string | null; idk: boolean; confidence: number | null; latencyMs: number }) {
@@ -179,6 +194,51 @@ export async function retryIngestionAction(topicId: string) {
     void runIngestion(topicId);
   }
   redirect(`/app/topics/${topicId}/building`);
+}
+
+/** Starts a queued quest: one part of a book that was split, waiting in its subject. */
+export async function startQueuedTopicAction(topicId: string): Promise<{ error: string } | void> {
+  const { user, topic } = await requireTopic(topicId);
+  if (topic.status !== "QUEUED") redirect(`/app/topics/${topicId}`);
+  if (!topic.sourceName) redirect(`/app/topics/new?planned=${topicId}`); // planned only: needs material first
+  const ai = await aiStatus(user.id);
+  if (ai.mode === "exhausted") return { error: ai.reason === "user" ? OUT_OF_CREDIT : POOL_EMPTY };
+  const today = todayFor(user);
+  await db.topic.update({ where: { id: topicId }, data: { status: "INGESTING", ingestStage: "QUEUED", ingestProgress: 0, ingestError: null, startDate: today, deadline: addDays(today, 30) } });
+  void runIngestion(topicId);
+  redirect(`/app/topics/${topicId}/building`);
+}
+
+// ── Subjects ──────────────────────────────────────────────────────────────────
+export async function renameSubjectAction(subjectId: string, name: string) {
+  const user = await requireUser();
+  const n = name.trim().slice(0, 60);
+  if (n) await db.subject.updateMany({ where: { id: subjectId, userId: user.id }, data: { name: n } });
+  revalidatePath("/app");
+}
+/** Removes the subject heading. Its quests are kept and move to "Other quests". */
+export async function deleteSubjectAction(subjectId: string) {
+  const user = await requireUser();
+  await db.subject.deleteMany({ where: { id: subjectId, userId: user.id } });
+  revalidatePath("/app");
+}
+
+// ── AI model: bring your own key ──────────────────────────────────────────────
+export async function saveAiKeyAction(o: { provider: string; apiKey: string; model?: string }): Promise<SaveKeyResult> {
+  const user = await requireUser();
+  const r = await saveOwnKey(user.id, o);
+  revalidatePath("/app", "layout");
+  return r;
+}
+export async function setAiModelAction(model: string) {
+  const user = await requireUser();
+  await setOwnModel(user.id, model);
+  revalidatePath("/app", "layout");
+}
+export async function removeAiKeyAction() {
+  const user = await requireUser();
+  await removeOwnKey(user.id);
+  revalidatePath("/app", "layout");
 }
 
 // ── Notebook ──────────────────────────────────────────────────────────────────

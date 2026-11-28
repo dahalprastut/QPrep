@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { Check, Loader2 } from "lucide-react";
 import { startDiagnosticAction, retryIngestionAction, deleteTopicAction } from "@/app/actions";
 
-type Status = { status: string; stage: string; progress: number; error: string | null; counts: { chapters?: number; concepts?: number; questions?: number } };
+type Status = { status: string; title?: string; stage: string; progress: number; error: string | null; counts: { chapters?: number; concepts?: number; questions?: number; parts?: number } };
 const STAGES = [
   { key: "PARSING", label: "Reading your material" },
   { key: "EXTRACTING", label: "Finding the key concepts and how they connect" },
@@ -12,7 +13,7 @@ const STAGES = [
   { key: "READY", label: "Knowledge map ready" },
 ];
 
-export function Building({ topicId, title, emoji }: { topicId: string; title: string; emoji: string }) {
+export function Building({ topicId, title, emoji, subject }: { topicId: string; title: string; emoji: string; subject: string | null }) {
   const [s, setS] = useState<Status | null>(null);
   const [pending, start] = useTransition();
   useEffect(() => {
@@ -42,7 +43,12 @@ export function Building({ topicId, title, emoji }: { topicId: string; title: st
       <div className="card p-6 text-center sm:p-8">
         <div className="text-5xl" aria-hidden>{emoji}</div>
         <h1 className="display mt-2 text-2xl font-semibold">{ready ? "Your knowledge map is ready" : failed ? "We hit a snag" : "Building your knowledge map…"}</h1>
-        <p className="text-muted">{title}</p>
+        <p className="text-muted">{s?.title ?? title}</p>
+        {(s?.counts.parts ?? 1) > 1 && (
+          <p className="mx-auto mt-3 max-w-sm rounded-xl bg-gold-soft px-3 py-2 text-left text-sm" role="status">
+            <b>This is a big one, so it became {s!.counts.parts} quests.</b> You are building the first; the others wait under {subject ? `“${subject}”` : "the same subject"} on your home screen. Start each one when you are ready.
+          </p>
+        )}
         {!failed && (
           <svg viewBox="0 0 320 110" className="mx-auto mt-5 w-full max-w-sm" aria-hidden>
             {Array.from({ length: nodes }).map((_, i) => {
@@ -84,7 +90,8 @@ export function Building({ topicId, title, emoji }: { topicId: string; title: st
         {failed && (
           <div className="mt-4">
             <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-left text-sm font-semibold text-danger">{s?.error ?? "Something went wrong while reading this material."}</p>
-            <div className="mt-4 flex justify-center gap-3">
+            {s?.error?.includes("Settings") && <Link href="/app/settings#ai" className="btn btn-soft mt-3 w-full">Add your own API key</Link>}
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
               <button className="btn btn-primary" disabled={pending} onClick={() => start(() => retryIngestionAction(topicId))}>Try again</button>
               <button className="btn btn-danger" disabled={pending} onClick={() => start(() => deleteTopicAction(topicId))}>Delete this quest</button>
             </div>

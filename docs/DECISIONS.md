@@ -3,13 +3,25 @@
 Where the build differs from `BUILD_PLAN.md`, and choices the plan left open.
 
 ## Infrastructure
-- **SQLite instead of PostgreSQL + pgvector.** The build machine had no Docker or Postgres, and SQLite makes the app
-  run with one command. Prisma is still the data layer, so moving to Postgres is a datasource change plus turning
-  the JSON-in-text columns into JSON columns. Not suitable for several app servers writing at once.
+- **PostgreSQL, on Supabase in production** (it started on SQLite, which needs a lasting disk that Vercel doesn't
+  have). Locally, an embedded Postgres (`embedded-postgres`, matching Supabase's major version 17) starts with
+  `npm run dev`, the scripts and the test runners, so nothing has to be installed. Unit and browser tests use their
+  own databases (`qprep_test`, `qprep_e2e`), emptied at the start of each run. JSON is still kept in text columns.
+- **Files in Supabase Storage** (`src/server/storage.ts`), or `data/uploads` locally. Vercel functions accept at
+  most 4.5 MB per request, so the browser uploads books straight to storage with a signed URL and then creates the
+  quest with the file's key. A key is only accepted inside the uploading learner's own `incoming/<userId>/` folder.
 - **No vector search.** The tutor retrieves a concept's own passages plus keyword-matched passages. A topic has at
   most a few hundred passages, so this is fast and good enough; embeddings can be added behind `retrieve()`.
-- **One process, no job queue.** Ingestion runs in the background of the web process and resumes after a restart.
-  A 60-second in-process ticker handles day rollovers and reminders. pg-boss was not needed.
+- **Builds in steps, no job queue.** Vercel stops a request after 300 s, and a real model can take longer than that
+  to build a quest. So a build runs as small steps (one model call, or three in parallel) with its state saved in
+  the topic after each step; one request works for up to `INGEST_STEP_SECONDS` (120 s on Vercel, unlimited locally)
+  and the next carries on. Steps are started after the response (`after()`) by the creating request, by the building
+  screen's status polling, and by the scheduled tick. A lease column keeps two requests from working on one build.
+  Every repeated step replaces what it wrote, so a step cut short can simply run again.
+- **Scheduled work without a server.** Locally a 60-second in-process ticker handles day rollovers, reminders and
+  unfinished builds. On Vercel there is no long-running process, so `/api/cron/tick` (protected by `CRON_SECRET`)
+  does the same job; Supabase's pg_cron calls it every 5 minutes (Vercel's own cron is limited to once a day on
+  the free plan and is kept only as a fallback). Day rollovers also still happen lazily on the first page load.
 - **Own email + password sign-in** (scrypt hashes, database sessions) instead of an auth library. No OAuth yet.
 - **Next.js 16** with Cache Components switched off: every page is per-user and dynamic.
 - **Hand-written service worker** (push + offline page) instead of Serwist. Offline answering of reviews with later

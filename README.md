@@ -12,16 +12,21 @@ Where the build differs from that plan, [`docs/DECISIONS.md`](docs/DECISIONS.md)
 ```bash
 npm install
 cp .env.example .env    # only if .env does not exist yet
-npx prisma db push      # creates the SQLite database in ./data
+npm run db:setup        # creates the tables in the local Postgres
 npm run db:seed         # optional: demo account with 12 days of history (demo@qprep.local / demo12345)
 npm run dev             # http://localhost:3000
 ```
 
-No other services are needed. Sign up, choose **New quest → Try the demo book**, and you can use the whole app
-offline: it ships with a small probability book and hand-written questions.
+The database is PostgreSQL. Locally you don't install anything: `npm run dev` starts an embedded Postgres (data in
+`data/pg`, port 5433) and stops it again when you quit. Uploaded files go to `data/uploads`. Sign up, choose
+**New quest → Try the demo book**, and you can use the whole app offline: it ships with a small probability book and
+hand-written questions.
 
-For production: `npm run build && npm start` (set `ENABLE_TIME_TRAVEL=false`). Serve it over HTTPS so the app can be
-installed on a phone and send push notifications.
+**Deploying:** free on Vercel + Supabase, step by step in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+**Database chores:** `npx prisma studio` shows the tables in your browser. `npm run db:clear-quests -- you@example.com`
+removes one account's quests and progress but keeps the account. To wipe everything locally, stop the dev server,
+delete `data/pg`, and run `npm run db:setup` again. After changing `prisma/schema.prisma`, run `npm run db:setup`.
 
 ## Try spaced repetition without waiting days
 

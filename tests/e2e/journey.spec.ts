@@ -306,12 +306,17 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
   await expect(page.getByText("Saved for later:")).toBeVisible();
   await shot(page, "wizard-subject", P);
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByRole("button", { name: /Paste text/ }).click();
-  await page.getByLabel("Paste your study text").fill(NOTES);
+  // Upload a file: the browser sends it straight to storage, then creates the quest with its key.
+  await page.getByRole("button", { name: /Upload a book or notes/ }).click();
+  await page.locator('input[type="file"]').setInputFiles({ name: "docker-notes.md", mimeType: "text/markdown", buffer: Buffer.from(NOTES) });
+  await expect(page.getByText("docker-notes.md")).toBeVisible();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: /Build my knowledge map/ }).click();
   await expect(page.getByRole("heading", { name: "Your knowledge map is ready" })).toBeVisible({ timeout: 60_000 });
+  const docker = await db.topic.findFirstOrThrow({ where: { title: "Docker", user: { email } } });
+  expect(docker.sourceName).toBe("docker-notes.md");
+  expect(docker.sourceKey).toMatch(/^incoming\//);
   await page.goto("/app");
   await expect(page.getByRole("heading", { name: /DevOps\s*2 quests/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "AWS" })).toBeVisible(); // planned for later, in the same subject

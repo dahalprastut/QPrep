@@ -3,6 +3,8 @@ import { db } from "@/server/db";
 import { tutorTurn } from "@/server/services/tutor";
 import { LlmUnavailable, LlmCreditsExhausted } from "@/server/llm/gateway";
 
+export const maxDuration = 300;
+
 export async function POST(req: Request, ctx: { params: Promise<{ sessionId: string }> }) {
   const user = await getUser();
   const { sessionId } = await ctx.params;

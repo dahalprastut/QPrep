@@ -3,21 +3,26 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "tsx scripts/dev.ts",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint src scripts tests",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
+    "db:setup": "tsx scripts/db-setup.ts",
+    "db:local": "tsx scripts/local-postgres.ts",
+    "postinstall": "prisma generate",
     "test:e2e": "playwright test",
     "simulate": "tsx scripts/simulate.ts",
     "smoke:llm": "tsx scripts/smoke-llm.ts",
+    "db:clear-quests": "tsx scripts/clear-quests.ts",
     "db:seed": "SEED_DAYS=12 ENABLE_TIME_TRAVEL=true tsx scripts/simulate.ts 0.8 45 5"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
     "@prisma/client": "^6.19.3",
+    "@supabase/supabase-js": "^2.119.2",
     "canvas-confetti": "^1.9.4",
     "katex": "^0.19.1",
     "lucide-react": "^1.80.0",
@@ -43,6 +48,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
+    "embedded-postgres": "^17.12.0-beta.19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
@@ -54,6 +60,7 @@
     "prisma@6.19.3": true,
     "@prisma/client@6.19.3": true,
     "@prisma/engines@6.19.3": true,
-    "esbuild@0.28.2": true
+    "esbuild@0.28.2": true,
+    "@embedded-postgres/linux-x64@17.12.0-beta.19": true
   }
 }

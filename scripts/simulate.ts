@@ -5,6 +5,7 @@
  * Seed mode (npm run db:seed): SEED_DAYS=12 creates demo@qprep.local / demo12345 with 12 days of history ending today.
  */
 import { db, j } from "../src/server/db";
+import { withLocalDb } from "../src/server/local-postgres";
 import { hashPassword } from "../src/server/auth-lite";
 import { runIngestion } from "../src/server/ingestion/pipeline";
 import { startDiagnostic, diagnosticView, answerDiagnostic, acceptPlan, latestReport } from "../src/server/services/diagnostic";
@@ -21,6 +22,16 @@ let seed = 42;
 const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
 async function main() {
+  const stopDb = await withLocalDb();
+  try {
+    await simulate();
+  } finally {
+    await db.$disconnect();
+    await stopDb();
+  }
+}
+
+async function simulate() {
   const seedDays = Number(process.env.SEED_DAYS ?? 0);
   const email = seedDays ? "demo@qprep.local" : `sim-${Date.now()}@example.com`;
   if (seedDays) await db.user.deleteMany({ where: { email } });
@@ -110,4 +121,7 @@ async function main() {
   }
   else await db.user.delete({ where: { id: user.id } });
 }
-main().catch((e) => { console.error(e); process.exit(1); }).finally(() => db.$disconnect());
+main().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

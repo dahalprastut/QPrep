@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { getUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { todayFor } from "@/server/clock";
 import { aiStatus } from "@/server/llm/gateway";
 import { OUT_OF_CREDIT, POOL_EMPTY } from "@/lib/ai-providers";
-import { runIngestion, uploadPath } from "@/server/ingestion/pipeline";
 import { DEMO_TITLE } from "@/server/llm/demo";
+import { getObject, putObject, deleteObjects, keys, ownsIncoming } from "@/server/storage";
+import { kickIngestion } from "@/server/background";
 
-const MAX_MB = Number(process.env.MAX_UPLOAD_MB ?? 50);
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   const user = await getUser();
@@ -41,15 +40,21 @@ export async function POST(req: Request) {
   const ai = await aiStatus(user.id);
   let buf: Buffer | null = null;
   let sourceName: string | null = null;
+  let uploadKey: string | null = null;
   if (source === "file") {
-    const file = fd.get("file");
-    if (!(file instanceof File) || !file.size) return NextResponse.json({ error: "Choose a file to upload." }, { status: 400 });
-    if (file.size > MAX_MB * 1024 * 1024) return NextResponse.json({ error: `That file is larger than ${MAX_MB} MB.` }, { status: 400 });
-    const ext = file.name.toLowerCase().split(".").pop() ?? "";
+    // The browser has already uploaded the file to storage (see /api/uploads); we get its key and name.
+    uploadKey = String(fd.get("uploadKey") ?? "");
+    const fileName = String(fd.get("fileName") ?? "");
+    const ext = fileName.toLowerCase().split(".").pop() ?? "";
+    if (!ownsIncoming(user.id, uploadKey)) return NextResponse.json({ error: "Choose a file to upload." }, { status: 400 });
     if (!["pdf", "txt", "md", "markdown"].includes(ext)) return NextResponse.json({ error: "Please upload a PDF, TXT or Markdown file." }, { status: 400 });
-    buf = Buffer.from(await file.arrayBuffer());
-    if (ext === "pdf" && buf.subarray(0, 5).toString() !== "%PDF-") return NextResponse.json({ error: "That file does not look like a real PDF." }, { status: 400 });
-    sourceName = file.name.replace(/[^\w.\- ]+/g, "_").slice(-80);
+    const head = await getObject(uploadKey);
+    if (!head?.length) return NextResponse.json({ error: "The upload did not arrive. Please try again." }, { status: 400 });
+    if (ext === "pdf" && head.subarray(0, 5).toString() !== "%PDF-") {
+      await deleteObjects([uploadKey]);
+      return NextResponse.json({ error: "That file does not look like a real PDF." }, { status: 400 });
+    }
+    sourceName = fileName.replace(/[^\w.\- ]+/g, "_").slice(-80);
   } else if (source === "text") {
     const text = String(fd.get("text") ?? "");
     if (text.trim().split(/\s+/).length < 150) return NextResponse.json({ error: "Paste at least a few paragraphs (150+ words) so there is something to learn from." }, { status: 400 });
@@ -73,15 +78,15 @@ export async function POST(req: Request) {
   }
 
   const topic = await db.topic.create({
-    data: { userId: user.id, subjectId, title, goal: goal || `Master ${title}`, focusAreasJson: JSON.stringify(focus), sourceMode: source === "open" ? "OPEN" : "STRICT_BOOK", sourceName, tutorStyle, retainGoal, deadline, startDate: today, availabilityJson: JSON.stringify(availability), preferredStartMin, emoji },
+    data: { userId: user.id, subjectId, title, goal: goal || `Master ${title}`, focusAreasJson: JSON.stringify(focus), sourceMode: source === "open" ? "OPEN" : "STRICT_BOOK", sourceName, sourceKey: uploadKey, tutorStyle, retainGoal, deadline, startDate: today, availabilityJson: JSON.stringify(availability), preferredStartMin, emoji },
   });
   if (buf) {
-    await mkdir(path.dirname(uploadPath(topic.id)), { recursive: true });
-    await writeFile(uploadPath(topic.id), buf);
+    await putObject(keys.source(topic.id), buf, "text/markdown");
+    await db.topic.update({ where: { id: topic.id }, data: { sourceKey: keys.source(topic.id) } });
   }
   // A planned placeholder that this quest replaces, and other topics the learner chose to keep for later.
   if (plannedId) await db.topic.deleteMany({ where: { id: plannedId, userId: user.id, status: "QUEUED", sourceName: null } });
   if (subjectId) for (const t of alsoPlan) await db.topic.create({ data: { userId: user.id, subjectId, title: t, goal: `Master ${t}`, sourceMode: "OPEN", sourceName: null, status: "QUEUED", ingestStage: "QUEUED", startDate: today, emoji, availabilityJson: JSON.stringify(availability), preferredStartMin, tutorStyle } });
-  void runIngestion(topic.id);
+  kickIngestion(topic.id);
   return NextResponse.json({ id: topic.id });
 }

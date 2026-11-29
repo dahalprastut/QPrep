@@ -4,13 +4,15 @@ import path from "node:path";
 
 /**
  * Encrypts learners' own API keys before they are written to the database (AES-256-GCM).
- * The master secret comes from APP_SECRET; without it, one is generated once and kept in data/secret.key
- * (outside the database and git). Losing the secret only means learners have to paste their keys again.
+ * The master secret comes from APP_SECRET (required on Vercel); without it, one is generated once and kept in
+ * data/secret.key (outside the database and git). Losing the secret only means learners have to paste their keys again.
  */
 let cached: Buffer | null = null;
 function master(): Buffer {
   if (cached) return cached;
   let secret = process.env.APP_SECRET;
+  // Serverless hosts have no lasting disk, so a generated key would change on every start and lock everyone out.
+  if (!secret && process.env.VERCEL) throw new Error("APP_SECRET is not set. Add it in the Vercel project's environment variables.");
   if (!secret) {
     const file = path.join(process.cwd(), "data", "secret.key");
     if (existsSync(file)) secret = readFileSync(file, "utf8").trim();

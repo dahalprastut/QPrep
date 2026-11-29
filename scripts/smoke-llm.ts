@@ -2,11 +2,21 @@
 import { existsSync } from "node:fs";
 for (const f of [".env.local", ".env"]) if (existsSync(f)) process.loadEnvFile(f); // .env.local wins: already-set variables are kept
 import { db } from "../src/server/db";
+import { withLocalDb } from "../src/server/local-postgres";
 import { callJson, isMock, spendSummary } from "../src/server/llm/gateway";
 import { extractConceptsPrompt, questionsPrompt, verifyPrompt } from "../src/server/llm/prompts";
 import { DEMO_BOOK } from "../src/server/llm/demo";
 
 async function main() {
+  const stopDb = await withLocalDb();
+  try {
+    await smoke();
+  } finally {
+    await stopDb();
+  }
+}
+
+async function smoke() {
   if (process.env.LLM_SMOKE_CONFIRM !== "yes") throw new Error("Set LLM_SMOKE_CONFIRM=yes to run this (it calls the real model and costs a fraction of a cent).");
   if (isMock()) throw new Error("LLM_PROVIDER is not openai_compatible. Configure .env.local first.");
   const text = DEMO_BOOK.split("## The Complement Rule")[1].split("# Chapter 2")[0].trim();

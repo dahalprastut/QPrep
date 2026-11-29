@@ -55,6 +55,7 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
   const [retain, setRetain] = useState("MONTHS");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const canNext = [
@@ -64,9 +65,22 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
     true,
   ][step];
 
+  /** Sends the file straight to storage (Vercel functions only accept 4.5 MB), and returns its key. */
+  async function uploadFile(f: File): Promise<string> {
+    setStatus("Preparing the upload…");
+    const t = await fetch("/api/uploads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: f.name, size: f.size }) });
+    const target = await t.json();
+    if (!t.ok) throw new Error(target.error ?? "The upload could not be prepared.");
+    setStatus(`Uploading ${f.name}…`);
+    const up = await fetch(target.url, { method: target.method, headers: target.headers, body: f });
+    if (!up.ok) throw new Error("The upload failed. Check your connection and try again.");
+    return target.key as string;
+  }
+
   async function submit() {
     setBusy(true);
     setError(null);
+    setStatus(null);
     const fd = new FormData();
     fd.set("title", title);
     if (newSubject) fd.set("subjectName", subjectName);
@@ -77,7 +91,6 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
     fd.set("focus", focus);
     fd.set("emoji", emoji);
     fd.set("source", source);
-    if (source === "file" && file) fd.set("file", file);
     if (source === "text") fd.set("text", text);
     fd.set("deadline", deadline);
     fd.set("availability", JSON.stringify(days.map((d) => (d ? minutes : 0))));
@@ -86,12 +99,18 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
     fd.set("tutorStyle", "AUTO");
     fd.set("retainGoal", retain);
     try {
+      if (source === "file" && file) {
+        fd.set("uploadKey", await uploadFile(file));
+        fd.set("fileName", file.name);
+      }
+      setStatus("Creating your quest…");
       const res = await fetch("/api/topics", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
       router.push(`/app/topics/${data.id}/building`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
+      setStatus(null);
       setBusy(false);
     }
   }
@@ -286,7 +305,7 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
           {step < 3 ? (
             <button type="button" className="btn btn-primary" disabled={!canNext} onClick={() => setStep(step + 1)}>Next <ArrowRight size={16} /></button>
           ) : (
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? "Creating…" : "Build my knowledge map"} <Sparkles size={16} /></button>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? status ?? "Creating…" : "Build my knowledge map"} <Sparkles size={16} /></button>
           )}
         </div>
       </div>

@@ -10,7 +10,8 @@ import { whatIf, recomputePlan, ensureFresh } from "@/server/services/plan";
 import { startTask, submitReport, answerRun, runView, getGuide, createReviewRun, createBossRun, checkRecall, answerRecall } from "@/server/services/learn";
 import { startTutor, wrapUpTutor } from "@/server/services/tutor";
 import { bumpQuest } from "@/server/services/game";
-import { runIngestion } from "@/server/ingestion/pipeline";
+import { kickIngestion } from "@/server/background";
+import { deleteObjects } from "@/server/storage";
 import { sendPush, tick, notify } from "@/server/services/notify";
 import { budgetFor } from "@/server/engine/planner";
 import { aiStatus } from "@/server/llm/gateway";
@@ -182,8 +183,9 @@ export async function setTopicStatusAction(topicId: string, status: "PAUSED" | "
 }
 
 export async function deleteTopicAction(topicId: string) {
-  await requireTopic(topicId);
+  const { topic } = await requireTopic(topicId);
   await db.topic.delete({ where: { id: topicId } });
+  await deleteObjects([topic.sourceKey]);
   redirect("/app");
 }
 
@@ -191,7 +193,7 @@ export async function retryIngestionAction(topicId: string) {
   const { topic } = await requireTopic(topicId);
   if (topic.status === "FAILED") {
     await db.topic.update({ where: { id: topicId }, data: { status: "INGESTING", ingestStage: "QUEUED", ingestProgress: 0, ingestError: null } });
-    void runIngestion(topicId);
+    kickIngestion(topicId);
   }
   redirect(`/app/topics/${topicId}/building`);
 }
@@ -205,7 +207,7 @@ export async function startQueuedTopicAction(topicId: string): Promise<{ error: 
   if (ai.mode === "exhausted") return { error: ai.reason === "user" ? OUT_OF_CREDIT : POOL_EMPTY };
   const today = todayFor(user);
   await db.topic.update({ where: { id: topicId }, data: { status: "INGESTING", ingestStage: "QUEUED", ingestProgress: 0, ingestError: null, startDate: today, deadline: addDays(today, 30) } });
-  void runIngestion(topicId);
+  kickIngestion(topicId);
   redirect(`/app/topics/${topicId}/building`);
 }
 
@@ -318,7 +320,9 @@ export async function timeTravelAction(o: { days?: number; hours?: number; reset
 
 export async function deleteAccountAction() {
   const user = await requireUser();
+  const files = await db.topic.findMany({ where: { userId: user.id }, select: { sourceKey: true } });
   await db.user.delete({ where: { id: user.id } });
+  await deleteObjects(files.map((f) => f.sourceKey));
   await destroySession().catch(() => {});
   redirect("/");
 }

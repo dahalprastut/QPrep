@@ -12,6 +12,9 @@ import { PwaSetup } from "@/components/pwa";
 import { aiStatus } from "@/server/llm/gateway";
 import { CreditMeter } from "@/components/ai-settings";
 
+// Server actions on these pages can call the AI model and start build steps (Vercel Hobby allows up to 300 s).
+export const maxDuration = 300;
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   let user = await requireUser();
   user = await ensureFresh(user);

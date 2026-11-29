@@ -1,23 +1,15 @@
 import { db } from "./db";
-import { ensureFresh } from "./services/plan";
-import { tick } from "./services/notify";
-import { resumeIngestions } from "./ingestion/pipeline";
+import { tickAll } from "./background";
 
 const g = globalThis as unknown as { __qprepTicker?: NodeJS.Timeout };
 
-/** Background loop (one per server process): day rollovers and nudges, even when nobody has the app open. */
+/**
+ * Background loop for a long-running server (`npm run dev`, or `npm start` on your own machine). On Vercel there is
+ * no long-running process; the scheduled call to /api/cron/tick does this job instead.
+ */
 export function startTicker() {
   if (g.__qprepTicker) return;
-  void resumeIngestions().catch(() => {});
-  g.__qprepTicker = setInterval(async () => {
-    try {
-      const users = await db.user.findMany({ where: { topics: { some: { status: { in: ["ACTIVE", "COMPLETED"] } } } } });
-      for (const u of users) {
-        const fresh = await ensureFresh(u);
-        await tick(fresh);
-      }
-    } catch (e) {
-      console.error("[ticker]", e);
-    }
-  }, 60_000);
+  // This is the only process, so a build lease left over from before a restart belongs to nobody.
+  void db.topic.updateMany({ where: { status: "INGESTING" }, data: { ingestLeaseUntil: null } }).then(() => tickAll(Infinity)).catch((e) => console.error("[ticker]", e));
+  g.__qprepTicker = setInterval(() => void tickAll(Infinity).catch((e) => console.error("[ticker]", e)), 60_000);
 }

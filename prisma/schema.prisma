@@ -1,11 +1,13 @@
-// QPrep data model (SQLite). JSON is stored in String columns (suffix "Json").
+// QPrep data model (PostgreSQL: Supabase in production, a local embedded Postgres in development).
+// JSON is stored in String columns (suffix "Json").
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled connection the app uses (Supabase: transaction pooler, port 6543)
+  directUrl = env("DIRECT_URL") // direct connection for creating tables (Supabase: session pooler, port 5432)
 }
 
 model User {
@@ -78,6 +80,7 @@ model Topic {
   focusAreasJson   String   @default("[]")
   sourceMode       String   @default("STRICT_BOOK") // STRICT_BOOK | OPEN
   sourceName       String?
+  sourceKey        String? // where the uploaded file is in storage (see src/server/storage.ts)
   retainGoal       String   @default("MONTHS") // how long it must last: EXAM (until the deadline) | MONTHS | YEARS
   interleave       Boolean  @default(true) // false for vocabulary-like material, where mixing hurts
   tutorStyle       String   @default("AUTO") // AUTO | SOCRATIC | WORKED_EXAMPLE
@@ -90,6 +93,8 @@ model Topic {
   ingestProgress   Int      @default(0)
   ingestError      String?
   ingestCountsJson String   @default("{}")
+  ingestStateJson  String? // progress of a build in steps, so it can continue in a later request
+  ingestLeaseUntil DateTime? // a build step is running until then
   paceFactor       Float    @default(1)
   ability          Float    @default(0)
   scope            String   @default("FULL") // FULL | CORE

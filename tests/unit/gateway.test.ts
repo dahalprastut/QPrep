@@ -61,6 +61,7 @@ beforeAll(async () => {
   process.env.LLM_MODEL_SMART = "fake-smart";
   process.env.LLM_MODEL_FAST = "fake-fast";
   process.env.LLM_BUDGET_USD = "1000";
+  process.env.LLM_FREE_CREDIT_USD = "1"; // free credit is off by default; these tests switch it on to exercise it
 });
 afterAll(async () => {
   await new Promise((r) => server.close(r));
@@ -194,7 +195,7 @@ describe("per-learner AI access", () => {
     expect((await callJson({ ...spec, userId: u.id })).answer).toBe(42);
     process.env.LLM_PROVIDER = "openai_compatible";
     await removeOwnKey(u.id);
-    expect((await aiStatus(u.id)).mode).toBe("exhausted");
+    expect((await aiStatus(u.id)).mode).toBe("mock"); // no free credit and no key of their own: offline
     process.env.LLM_FREE_CREDIT_USD = "1";
   });
 
@@ -246,5 +247,20 @@ describe("per-learner AI access", () => {
     process.env.LLM_FREE_CREDIT_USD = "1";
     expect(self.graded).toBe(false);
     expect(self.points).toHaveLength(3);
+  });
+
+  it("never spends the server's key on a learner unless free credit is switched on", async () => {
+    const { callJson, aiStatus } = await import("@/server/llm/gateway");
+    const { db } = await import("@/server/db");
+    const saved = process.env.LLM_FREE_CREDIT_USD;
+    delete process.env.LLM_FREE_CREDIT_USD; // the default
+    const u = await newUser();
+    const before = calls;
+    expect(await aiStatus(u.id)).toEqual({ mode: "mock" });
+    expect((await callJson({ ...spec, userId: u.id })).label).toBe("mock"); // offline answer
+    expect(calls).toBe(before); // the shared provider was never contacted
+    expect(await db.llmCall.count({ where: { userId: u.id } })).toBe(0);
+    expect((await callJson(spec)).answer).toBe(42); // the owner's own scripts (no learner) can still use it
+    process.env.LLM_FREE_CREDIT_USD = saved;
   });
 });

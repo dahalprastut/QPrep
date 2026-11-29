@@ -72,7 +72,15 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("correct-horse-battery");
   await page.getByRole("button", { name: "Create my account" }).click();
+  // First stop after signing up: connect your own AI key (no free credit), or skip.
+  await expect(page.getByRole("heading", { name: "Connect your AI model" })).toBeVisible();
+  for (const p of ["DeepSeek", "Qwen", "Claude", "ChatGPT", "Kimi"]) await expect(page.getByRole("button", { name: p, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Claude", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Suggested models" }).getByRole("button", { name: "claude-opus-5-5" })).toBeVisible();
+  await shot(page, "welcome-ai", P);
+  await page.getByRole("link", { name: "Skip for now" }).click();
   await expect(page.getByRole("heading", { name: /Hi Riley/ })).toBeVisible();
+  await expect(page.getByText("Free AI credit")).toHaveCount(0); // nobody gets credit on the server's key
   await shot(page, "dashboard-empty", P);
 
   // New quest with the demo book

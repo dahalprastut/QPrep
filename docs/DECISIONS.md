@@ -85,8 +85,10 @@ technique to use: choosing between techniques is exactly where learners go wrong
   in `engine/config.ts`. Covert recall before multiple choice is our reading of "answer before you flip the card".
 
 ## AI access per learner
-- **Three ways a call is paid for**, decided per learner in `gateway.ts`: their own API key if they saved one;
-  otherwise the server's shared key, up to `LLM_FREE_CREDIT_USD` (default $1) each; otherwise the offline generator.
+- **Learners bring their own key.** A call uses the learner's own API key if they saved one, otherwise the offline
+  generator. New accounts land on **Connect your AI model** (`/app/welcome`) right after signing up, and can skip it.
+  Free credit on the server's key exists but is off: it only applies if `LLM_FREE_CREDIT_USD` is set (it used to
+  default to $1 per account; the owner decided not to fund learners' AI use).
 - **How "credit left" is known.** Providers do not report spend per end user, so QPrep keeps its own ledger: every
   call on the shared key writes an `LlmCall` row with the token counts the provider returned, priced with
   `LLM_PRICE_IN` / `LLM_PRICE_OUT`, and tagged with the learner. Credit left = limit minus the sum of their rows. It

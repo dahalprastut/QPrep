@@ -23,7 +23,7 @@ export function CreditMeter({ spent, limit, compact = false }: { spent: number; 
   );
 }
 
-export function AiSettings({ status, onSaved }: { status: AiStatus; onSaved: (msg: string) => void }) {
+export function AiSettings({ status, onSaved, heading = true }: { status: AiStatus; onSaved: (msg: string) => void; heading?: boolean }) {
   const router = useRouter();
   const own = status.mode === "own" ? status : null;
   const current = parseProvider(own?.provider);
@@ -37,6 +37,8 @@ export function AiSettings({ status, onSaved }: { status: AiStatus; onSaved: (ms
   const preset = PROVIDERS.find((p) => p.id === provider)!;
   const sameProvider = !!own && current?.preset.id === provider && current.cn === (cn && !!preset.baseUrlCn);
   const suggestions = [...new Set([...preset.preferred, ...models])];
+  // Quick picks: the recommended models this key can use (all of them before a key is checked).
+  const picks = (models.length ? preset.preferred.filter((m) => models.includes(m)) : preset.preferred).slice(0, 4);
 
   const save = () =>
     start(async () => {
@@ -52,7 +54,7 @@ export function AiSettings({ status, onSaved }: { status: AiStatus; onSaved: (ms
 
   return (
     <section id="ai" className="card scroll-mt-28 space-y-4 p-5">
-      <h2 className="flex items-center gap-2 font-extrabold"><KeyRound size={18} /> AI model</h2>
+      {heading && <h2 className="flex items-center gap-2 font-extrabold"><KeyRound size={18} /> AI model</h2>}
 
       {status.mode === "free" && (
         <div className="space-y-2">
@@ -68,7 +70,7 @@ export function AiSettings({ status, onSaved }: { status: AiStatus; onSaved: (ms
           </p>
         </div>
       )}
-      {status.mode === "mock" && <p className="text-sm text-muted">Running in <b className="text-ink">offline mode</b>: the demo book has hand-written questions; other material gets simple auto-generated ones and a scripted tutor. Add your own API key below for much better questions, study guides and tutoring.</p>}
+      {status.mode === "mock" && heading && <p className="text-sm text-muted">Running in <b className="text-ink">offline mode</b>: the demo book has hand-written questions; other material gets simple auto-generated ones and a scripted tutor. Add your own API key below for much better questions, study guides, tutoring and checking of your explanations. Your provider bills you directly, usually a few cents per book.</p>}
       {own && (
         <p className="rounded-xl bg-success-soft px-3 py-2 text-sm font-semibold text-success">
           Using your {own.label} key ending in {own.hint || "••••"}, with the model {own.model}. Your provider bills you directly; free credit is not used.
@@ -100,7 +102,12 @@ export function AiSettings({ status, onSaved }: { status: AiStatus; onSaved: (ms
           <label className="label" htmlFor="ai-model">Model <span className="font-normal text-muted">(optional)</span></label>
           <input id="ai-model" className="input" list="ai-models" value={model} onChange={(e) => setModel(e.target.value)} placeholder={preset.fallbackModel} spellCheck={false} />
           <datalist id="ai-models">{suggestions.map((m) => <option key={m} value={m} />)}</datalist>
-          <p className="mt-1 text-xs text-muted">Leave empty to let QPrep choose a good default for {preset.label}.</p>
+          {picks.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Suggested models">
+              {picks.map((m) => <button key={m} type="button" aria-pressed={model.trim() === m} onClick={() => setModel(m)} className="choice btn btn-sm !min-h-8 !px-2.5 !text-xs">{m}</button>)}
+            </div>
+          )}
+          <p className="mt-1 text-xs text-muted">Pick one, type any model name your key can use, or leave it empty for a good default.</p>
         </div>
       </div>
       {error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{error}</p>}

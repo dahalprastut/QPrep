@@ -7,7 +7,7 @@ import { claudeText, claudeStream } from "./anthropic";
 /**
  * The only place that talks to a language model. Every call is routed for the learner it belongs to:
  * - their own API key, if they saved one in Settings (DeepSeek, Qwen, Claude, ChatGPT or Kimi);
- * - otherwise the server's shared key (LLM_PROVIDER=openai_compatible), up to LLM_FREE_CREDIT_USD per learner;
+ * - otherwise, only if LLM_FREE_CREDIT_USD is set, the server's shared key up to that amount per learner;
  * - otherwise (LLM_PROVIDER=mock, the default) a local, deterministic generator. No network.
  * Guards: never calls a real provider under test/CI, per-learner free credit, a hard cap on the shared key
  * (LLM_BUDGET_USD), output-token cap, timeout, retries.
@@ -21,8 +21,11 @@ export const isMock = () => (process.env.LLM_PROVIDER ?? "mock") !== "openai_com
 export const underTest = () => process.env.NODE_ENV === "test" || !!process.env.CI || !!process.env.VITEST;
 export const isLocalUrl = (url: string | undefined) => /^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url ?? "");
 const num = (v: string | undefined, d: number) => (v && !Number.isNaN(Number(v)) ? Number(v) : d);
-/** Free AI credit each learner gets on the shared key, in US dollars. */
-export const freeCreditUsd = () => Math.max(0, num(process.env.LLM_FREE_CREDIT_USD, 1));
+/**
+ * Free AI credit each learner gets on the shared key, in US dollars. Off (0) unless LLM_FREE_CREDIT_USD is set:
+ * by default learners bring their own key, and the server's key is never used for their requests.
+ */
+export const freeCreditUsd = () => Math.max(0, num(process.env.LLM_FREE_CREDIT_USD, 0));
 const poolBudgetUsd = () => num(process.env.LLM_BUDGET_USD, 1);
 /** Base URL for a learner's own key. LLM_BYOK_BASE_URL redirects every provider (tests, or a proxy you run). */
 export const byokBaseUrl = (preset: ProviderPreset, cn: boolean) => process.env.LLM_BYOK_BASE_URL || (cn && preset.baseUrlCn ? preset.baseUrlCn : preset.baseUrl);
@@ -47,6 +50,7 @@ export async function aiStatus(userId?: string | null): Promise<AiStatus> {
   }
   if (isMock()) return { mode: "mock" };
   if (!userId) return { mode: "shared" };
+  if (freeCreditUsd() <= 0) return { mode: "mock" }; // no free credit: offline until they add their own key
   const limit = freeCreditUsd();
   const [spent, pool] = await Promise.all([spentWhere({ userId, source: "FREE" }), spentWhere({ source: { not: "OWN" } })]);
   if (spent >= limit) return { mode: "exhausted", spent, limit, reason: "user" };

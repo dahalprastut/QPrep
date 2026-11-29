@@ -87,20 +87,8 @@ The storage bucket for uploads (`uploads`, private) is created automatically on 
    | `ENABLE_TIME_TRAVEL` | `false` |
    | `VAPID_SUBJECT` | `mailto:you@example.com` (shown to push services) |
 
-   Optional, to give every account free AI credit on your own key:
-
-   | Name | Value |
-   |---|---|
-   | `LLM_PROVIDER` | `openai_compatible` |
-   | `LLM_BASE_URL` | `https://api.deepseek.com` |
-   | `LLM_API_KEY` | your key |
-   | `LLM_MODEL_SMART` / `LLM_MODEL_FAST` | `deepseek-chat` |
-   | `LLM_PRICE_IN` / `LLM_PRICE_OUT` | `0.28` / `0.42` (USD per million tokens) |
-   | `LLM_FREE_CREDIT_USD` | `1.00` per account |
-   | `LLM_BUDGET_USD` | the most you are willing to spend in total, e.g. `4.00` |
-
-   Without these, the app runs with the offline question writer, and learners can still add their own key in
-   **Settings → AI model**.
+   Don't add any `LLM_…` variables: learners connect their own AI key right after signing up (or later in
+   **Settings → AI model**), and pay their provider directly. The server's key is never spent on them.
 4. Click **Deploy**. When it finishes you get an address like `https://qprep-<something>.vercel.app`.
 5. **Settings → Functions → Function Region**: choose the region closest to your Supabase region (for East US,
    *Washington, D.C. (iad1)*), then redeploy (**Deployments → ⋯ → Redeploy**).

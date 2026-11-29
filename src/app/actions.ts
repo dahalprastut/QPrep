@@ -32,7 +32,7 @@ export async function signupAction(_: FormState, fd: FormData): Promise<FormStat
   if (await db.user.findUnique({ where: { email } })) return { error: "An account with this email already exists. Try logging in." };
   const user = await db.user.create({ data: { name, email, passwordHash: hashPassword(password), timezone } });
   await createSession(user.id);
-  redirect("/app");
+  redirect("/app/welcome"); // first stop: connect an AI model with their own key (or skip)
 }
 
 export async function loginAction(_: FormState, fd: FormData): Promise<FormState> {

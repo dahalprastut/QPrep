@@ -34,42 +34,22 @@ delete `data/pg`, and run `npm run db:setup` again. After changing `prisma/schem
 plants in the garden wilt, missed days re-flow the plan, and reminders fire, exactly as they would in real life.
 "Back to now" returns to the present.
 
-## AI: free credit and bring-your-own-key
+## AI: each learner brings their own key
 
-Without any setup QPrep runs offline: simple auto-generated questions and a scripted tutor. A real model gives much
-better questions, study guides and tutoring. There are two ways to get one, and they work together.
+Without a key QPrep runs offline: simple auto-generated questions and a scripted tutor. A real model gives much
+better questions, study guides, tutoring and checking of your from-memory explanations.
 
-**1. A shared key with free credit per account (set by whoever runs the server).** Any OpenAI-compatible API works.
-For DeepSeek, create `.env.local`:
+Right after signing up, a learner sees **Connect your AI model**: they pick DeepSeek, Qwen, Claude, ChatGPT or Kimi,
+paste their own API key and choose a model (or skip). The same form is in **Settings → AI model**. The key is checked
+with the provider, stored encrypted and used only for that learner's requests; their provider bills them directly.
 
-```bash
-LLM_PROVIDER=openai_compatible
-LLM_BASE_URL=https://api.deepseek.com
-LLM_API_KEY=sk-...            # never commit this
-LLM_MODEL_SMART=deepseek-chat
-LLM_MODEL_FAST=deepseek-chat
-LLM_PRICE_IN=0.28             # USD per 1M tokens: copy from the provider's price page
-LLM_PRICE_OUT=0.42
-LLM_FREE_CREDIT_USD=1.00      # each account may spend this much of your key
-LLM_BUDGET_USD=4.00           # hard stop for your key across all accounts
-MAX_CONCEPTS=20               # keep a first test cheap
-```
+The server's own key is never spent on learners. Optionally, for your own testing, a shared key can be set in
+`.env.local` (`LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_SMART`, see
+`.env.example`); it is used only by scripts such as `LLM_SMOKE_CONFIRM=yes npm run smoke:llm`. Giving every account
+free credit on it is possible but switched off: it needs `LLM_FREE_CREDIT_USD` set to an amount per account, with
+`LLM_BUDGET_USD` as the overall cap.
 
-Every account then starts with $1.00 of AI credit. A bar under the header shows how much is left; it is worked out
-from the tokens each of that learner's calls used. When it reaches zero the learner is told their free credit has run
-out and is asked for their own key. `LLM_BUDGET_USD` is your total exposure: once it is spent, nobody gets free
-calls, whatever their own balance says.
-
-**2. A learner's own key.** In **Settings → AI model** a learner picks DeepSeek, Qwen, Claude, ChatGPT or Kimi and
-pastes an API key. The key is checked, stored encrypted and used for that learner's requests only; their provider
-bills them and free credit is no longer touched. This works even when the server has no shared key.
-
-Cost guards: per-account credit, the overall cap, an output-token cap per call, and no real calls at all under test
-or CI. Check that the shared key works (three tiny calls, well under a cent):
-
-```bash
-LLM_SMOKE_CONFIRM=yes npm run smoke:llm
-```
+Cost guards: an output-token cap per call, the caps above, and no real calls at all under test or CI.
 
 The model is only used to read material once (concepts and question bank), to write study guides (cached), for the
 tutor, and for short encouragement messages. Reviews, planning, scheduling, reminders and rewards never call it.

@@ -79,7 +79,7 @@ export function QuizCard({ question, silent = false, sounds = true, onAnswer, on
   return (
     <div className="card anim-up p-5 sm:p-7" key={question.id} data-qid={question.id}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="chip bg-primary-soft text-primary">{chipLabel ?? question.conceptName}</span>
+        <span className="chip max-w-full !whitespace-normal bg-primary-soft text-primary-text">{chipLabel ?? question.conceptName}</span>
         <span className="chip" title="Difficulty">{"●".repeat(question.difficulty)}{"○".repeat(3 - question.difficulty)}</span>
       </div>
       <Markdown className="text-lg font-semibold leading-snug">{question.stem}</Markdown>

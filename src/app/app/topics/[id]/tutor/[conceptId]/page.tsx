@@ -14,9 +14,9 @@ export default async function Page({ params }: { params: Promise<{ id: string; c
   if (!concept) redirect(`/app/topics/${id}`);
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href={`/app/topics/${id}?tab=path`} className="inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink"><ArrowLeft size={16} /> {topic.title}</Link>
+      <Link href={`/app/topics/${id}?tab=path`} className="-ml-1 inline-flex min-h-10 items-center gap-1 rounded-lg px-1 text-sm font-bold text-muted hover:text-ink"><ArrowLeft size={16} /> {topic.title}</Link>
       <header className="mb-4 mt-3">
-        <p className="text-xs font-extrabold uppercase tracking-wide text-primary">AI tutor</p>
+        <p className="text-xs font-extrabold uppercase tracking-wide text-primary-text">AI tutor</p>
         <h1 className="display text-2xl font-semibold">{concept.name}</h1>
         <p className="text-sm text-muted">{topic.sourceMode === "OPEN" ? "Based on the AI-written lesson." : "Sticks strictly to your material."} Think out loud — rough answers are welcome.</p>
       </header>

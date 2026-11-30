@@ -124,7 +124,7 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Link href="/app" className="inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink"><ArrowLeft size={16} /> Back</Link>
+      <Link href="/app" className="-ml-1 inline-flex min-h-10 items-center gap-1 rounded-lg px-1 text-sm font-bold text-muted hover:text-ink"><ArrowLeft size={16} /> Back</Link>
       <div className="mt-3 flex items-center gap-2" aria-label={`Step ${step + 1} of 4`}>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className={`h-2 flex-1 rounded-full ${i <= step ? "bg-primary" : "bg-line"}`} />
@@ -192,7 +192,7 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
                 ))}
               </div>
             </div>
-            <button type="button" className="text-sm font-bold text-primary underline" onClick={() => { setSource("demo"); setTitle(title || "A Friendly Introduction to Probability"); setEmoji("🎲"); setStep(2); }}>
+            <button type="button" className="inline-flex min-h-10 items-center text-sm font-bold text-primary-text underline" onClick={() => { setSource("demo"); setTitle(title || "A Friendly Introduction to Probability"); setEmoji("🎲"); setStep(2); }}>
               Just exploring? Try the demo book →
             </button>
           </div>
@@ -218,7 +218,7 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
               <div>
                 <input ref={fileRef} type="file" accept=".pdf,.txt,.md,.markdown" className="sr-only" id="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                 <label htmlFor="file" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) setFile(f); }} className="grid cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-line p-6 text-center hover:bg-card2">
-                  <FileUp className="text-primary" />
+                  <FileUp className="text-primary-text" />
                   <span className="mt-2 font-bold">{file ? file.name : "Choose a file or drop it here"}</span>
                   <span className="text-sm text-muted">{file ? `${(file.size / 1024 / 1024).toFixed(1)} MB · tap to change` : "PDF, TXT or MD · up to 50 MB"}</span>
                 </label>

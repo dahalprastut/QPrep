@@ -30,7 +30,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       {state?.error && <p role="alert" className="rounded-xl bg-danger-soft text-danger px-3 py-2 text-sm font-semibold">{state.error}</p>}
       <button className="btn btn-primary btn-lg w-full" disabled={pending}>{pending ? "One moment…" : mode === "login" ? "Log in" : "Create my account"}</button>
       <p className="text-center text-sm text-muted">
-        {mode === "login" ? (<>New here? <Link className="font-bold text-primary" href="/signup">Create an account</Link></>) : (<>Already have an account? <Link className="font-bold text-primary" href="/login">Log in</Link></>)}
+        {mode === "login" ? (<>New here? <Link className="font-bold text-primary-text" href="/signup">Create an account</Link></>) : (<>Already have an account? <Link className="font-bold text-primary-text" href="/login">Log in</Link></>)}
       </p>
     </form>
   );

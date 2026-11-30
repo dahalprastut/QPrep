@@ -12,7 +12,7 @@ export function WelcomeAi({ name, status }: { name: string; status: AiStatus }) 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="card p-5 sm:p-6">
-        <p className="text-sm font-bold text-primary">Welcome, {name.split(" ")[0]} 👋</p>
+        <p className="text-sm font-bold text-primary-text">Welcome, {name.split(" ")[0]} 👋</p>
         <h1 className="display mt-1 text-2xl font-semibold">Connect your AI model</h1>
         <p className="mt-1 text-muted">QPrep uses an AI model to read your material, write your questions and study guides, tutor you, and check the explanations you write from memory. Use your own key from any of these providers: you choose the model and pay the provider directly, usually a few cents per book.</p>
         <ul className="mt-3 space-y-1 text-sm text-muted">

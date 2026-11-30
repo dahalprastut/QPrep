@@ -73,7 +73,7 @@ export function Building({ topicId, title, emoji, subject }: { topicId: string; 
               const active = !ready && i === idx;
               return (
                 <li key={st.key} className={`flex items-center gap-3 ${done || active ? "" : "text-muted"}`}>
-                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${done ? "bg-success-soft text-success" : active ? "bg-primary-soft text-primary" : "bg-card2"}`}>
+                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${done ? "bg-success-soft text-success" : active ? "bg-primary-soft text-primary-text" : "bg-card2"}`}>
                     {done ? <Check size={15} /> : active ? <Loader2 size={15} className="animate-spin" /> : <span className="text-xs font-bold">{i + 1}</span>}
                   </span>
                   <span className="font-semibold">{st.label}</span>

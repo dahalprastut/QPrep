@@ -34,7 +34,7 @@ export function SettingsForm({ user, vapidPublicKey, pushDevices, timeTravel, of
           <div><label className="label" htmlFor="n">Name</label><input id="n" className="input" value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div><span className="label">Email</span><p className="input flex items-center text-muted">{user.email}</p></div>
         </div>
-        <p className="text-sm text-muted">Time zone: {user.timezone} <button className="font-bold text-primary underline" onClick={() => start(async () => { await updateSettingsAction({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }); say("Time zone updated to this device."); })}>Use this device&apos;s</button></p>
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">Time zone: {user.timezone} <button className="inline-flex min-h-10 items-center font-bold text-primary-text underline" onClick={() => start(async () => { await updateSettingsAction({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }); say("Time zone updated to this device."); })}>Use this device&apos;s</button></p>
         <label className="flex items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={sounds} onChange={(e) => setSounds(e.target.checked)} /><span className="font-bold">Sound effects and vibration</span></label>
         <button className="btn btn-primary" disabled={pending} onClick={() => start(async () => { await updateSettingsAction({ name, soundsEnabled: sounds }); say("Saved."); })}>Save profile</button>
       </section>

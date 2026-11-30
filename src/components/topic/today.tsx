@@ -13,23 +13,23 @@ const ICON: Record<string, { Icon: typeof Check; cls: string; verb: string }> = 
   REVIEW: { Icon: Droplets, cls: "bg-accent-soft text-accent", verb: "Water" },
   RELEARN: { Icon: RotateCcw, cls: "bg-streak-soft text-streak", verb: "Refresh" },
   MILESTONE_TEST: { Icon: Swords, cls: "bg-danger-soft text-danger", verb: "Fight" },
-  LEARN: { Icon: BookOpen, cls: "bg-primary-soft text-primary", verb: "Learn" },
+  LEARN: { Icon: BookOpen, cls: "bg-primary-soft text-primary-text", verb: "Learn" },
 };
 
 function TaskCard({ t, topicId, first }: { t: TaskView; topicId: string; first: boolean }) {
   const { Icon, cls, verb } = ICON[t.type] ?? ICON.LEARN;
   const done = t.status === "DONE";
   return (
-    <li className={`card flex items-center gap-3 p-4 ${done ? "opacity-70" : ""}`}>
+    <li className={`card flex flex-wrap items-center gap-3 p-4 sm:flex-nowrap ${done ? "opacity-70" : ""}`}>
       <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${done ? "bg-success-soft text-success" : cls}`}>{done ? <Check size={20} /> : <Icon size={20} />}</span>
       <div className="min-w-0 flex-1">
-        <p className={`truncate font-extrabold ${done ? "line-through" : ""}`}>{t.title}{t.partLabel ? <span className="font-semibold text-muted"> · {t.partLabel}</span> : null}</p>
+        <p className={`line-clamp-2 font-extrabold leading-snug ${done ? "line-through" : ""}`}>{t.title}{t.partLabel ? <span className="font-semibold text-muted"> · {t.partLabel}</span> : null}</p>
         <p className="truncate text-sm text-muted">{t.subtitle}</p>
         <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-bold text-muted"><Clock size={12} /> ~{minutesLabel(t.estMinutes)}</p>
       </div>
       {!done && (
-        <form action={startTaskAction.bind(null, topicId, t.id)}>
-          <button className={`btn btn-sm ${first ? "btn-primary anim-pulse" : "btn-soft"}`}><Play size={14} /> {t.status === "IN_PROGRESS" ? "Continue" : verb}</button>
+        <form action={startTaskAction.bind(null, topicId, t.id)} className="w-full sm:w-auto">
+          <button className={`btn w-full sm:btn-sm sm:w-auto ${first ? "btn-primary anim-pulse" : "btn-soft"}`}><Play size={14} /> {t.status === "IN_PROGRESS" ? "Continue" : verb}</button>
         </form>
       )}
     </li>
@@ -148,7 +148,7 @@ export async function TodayTab({ topic, user, garden, welcome }: { topic: Topic;
               </li>
             ))}
           </ol>
-          <p className="mt-2 text-xs text-muted">This schedule assumes reviews go well. Whatever actually happens, it re-plans itself. <Link className="font-bold text-primary" href={`/app/topics/${topic.id}?tab=plan`}>Change my schedule</Link></p>
+          <p className="mt-2 text-xs text-muted">This schedule assumes reviews go well. Whatever actually happens, it re-plans itself. <Link className="font-bold text-primary-text" href={`/app/topics/${topic.id}?tab=plan`}>Change my schedule</Link></p>
         </section>
       )}
     </div>

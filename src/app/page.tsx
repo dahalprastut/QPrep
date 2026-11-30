@@ -58,9 +58,9 @@ export default async function Landing() {
           )}
         </nav>
       </header>
-      <section className="mx-auto grid max-w-5xl items-center gap-10 px-4 pb-14 pt-8 md:grid-cols-2 md:pt-16">
+      <section className="mx-auto grid max-w-5xl items-center gap-10 px-4 pb-14 pt-8 md:grid-cols-2 md:pt-16 [&>*]:min-w-0">
         <div>
-          <span className="chip bg-primary-soft text-primary">Built on learning science</span>
+          <span className="chip bg-primary-soft text-primary-text">Built on learning science</span>
           <h1 className="display mt-4 text-4xl font-semibold leading-tight sm:text-5xl">Learn anything.<br />Remember it for good.</h1>
           <p className="mt-4 text-lg text-muted">Upload a book or name a subject. QPrep checks what you know, builds a daily quest around your schedule, and brings each idea back right before you would forget it.</p>
           <div className="mt-7 flex flex-wrap gap-3">
@@ -70,9 +70,9 @@ export default async function Landing() {
           <p className="mt-3 text-sm text-muted">Free to try · works on your phone · comes with a demo book</p>
         </div>
         <div className="card p-5">
-          <div className="flex items-end justify-around rounded-2xl bg-card2 px-2 pb-2 pt-5">
+          <div className="flex flex-wrap items-end justify-around gap-y-2 overflow-hidden rounded-2xl bg-card2 px-2 pb-2 pt-5">
             {[[0, 1], [1, 0.95], [2, 0.76], [3, 0.97], [2, 0.6], [3, 0.92]].map(([s, h], i) => (
-              <Plant key={i} stage={s} health={h} hue={HUES[i % HUES.length]} size={64} />
+              <Plant key={i} stage={s} health={h} hue={HUES[i % HUES.length]} size={50} />
             ))}
           </div>
           <p className="mt-3 text-center text-sm font-semibold">Your Memory Garden</p>

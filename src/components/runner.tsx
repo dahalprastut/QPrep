@@ -159,7 +159,7 @@ function Reward({ topicId, result: r, sounds, today }: { topicId: string; result
             <p className="text-xs font-bold text-muted">{r.streakExtended ? "streak extended!" : "day streak"}</p>
           </div>
           <div className="rounded-2xl bg-primary-soft p-3">
-            <p className="display text-2xl font-semibold text-primary">{r.progressAfter}%</p>
+            <p className="display text-2xl font-semibold text-primary-text">{r.progressAfter}%</p>
             <p className="text-xs font-bold text-muted">{r.progressAfter > r.progressBefore ? `+${r.progressAfter - r.progressBefore}% progress` : "topic progress"}</p>
           </div>
         </div>

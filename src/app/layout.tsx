@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Fredoka } from "next/font/google";
+import { Plus_Jakarta_Sans, Inconsolata } from "next/font/google";
 import "./globals.css";
 
-const body = Plus_Jakarta_Sans({ variable: "--font-body", subsets: ["latin"] });
-const display = Fredoka({ variable: "--font-display-face", subsets: ["latin"], weight: ["500", "600", "700"] });
+// Q type: Plus Jakarta Sans for everything (500 body, 700 headings, 800 wordmark), Inconsolata for code and math.
+const body = Plus_Jakarta_Sans({ variable: "--font-body", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
+const code = Inconsolata({ variable: "--font-code", subsets: ["latin"], weight: ["400", "600"] });
 
 export const metadata: Metadata = {
   title: { default: "QPrep — learn anything, remember it for good", template: "%s · QPrep" },
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f6fb" },
+    { media: "(prefers-color-scheme: light)", color: "#faf8f5" },
     { media: "(prefers-color-scheme: dark)", color: "#100e1a" },
   ],
   width: "device-width",
@@ -24,7 +25,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${body.variable} ${display.variable} h-full antialiased`}>
+    <html lang="en" className={`${body.variable} ${code.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

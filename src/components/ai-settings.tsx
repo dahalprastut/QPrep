@@ -96,7 +96,7 @@ export function AiSettings({ status, onSaved, heading = true }: { status: AiStat
         <div>
           <label className="label" htmlFor="ai-key">{preset.label} API key</label>
           <input id="ai-key" className="input" type="password" autoComplete="off" spellCheck={false} value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={sameProvider ? `Saved (ends in ${own?.hint}). Paste a new key to replace it` : preset.keyHint} />
-          <p className="mt-1 text-xs text-muted"><a className="font-bold text-primary underline" href={preset.keyUrl} target="_blank" rel="noreferrer">Get a {preset.label} key</a>. It is stored encrypted and never shown again.</p>
+          <p className="mt-1 text-xs text-muted"><a className="font-bold text-primary-text underline" href={preset.keyUrl} target="_blank" rel="noreferrer">Get a {preset.label} key</a>. It is stored encrypted and never shown again.</p>
         </div>
         <div>
           <label className="label" htmlFor="ai-model">Model <span className="font-normal text-muted">(optional)</span></label>

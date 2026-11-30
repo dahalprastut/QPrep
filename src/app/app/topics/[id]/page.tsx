@@ -6,6 +6,7 @@ import { db } from "@/server/db";
 import { todayFor } from "@/server/clock";
 import { gardenOf } from "@/server/services/views";
 import { progressOf } from "@/server/services/plan";
+import { TabScroller } from "@/components/tab-scroller";
 import { Ring, FeasibilityChip } from "@/components/ui";
 import { diffDays, formatDate } from "@/lib/dates";
 import { TodayTab } from "@/components/topic/today";
@@ -51,15 +52,17 @@ export default async function TopicPage({ params, searchParams }: { params: Prom
   const base = `/app/topics/${id}`;
   return (
     <div className="space-y-4">
-      <Link href="/app" className="inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink"><ArrowLeft size={16} /> All quests</Link>
-      <header className="card flex items-center gap-4 p-4 sm:p-5">
-        <Ring pct={p.pct} size={76} color={p.allMastered ? "var(--success)" : "var(--primary)"}>
-          <span className="display text-lg font-semibold">{p.pct}%</span>
+      <Link href="/app" className="-ml-1 inline-flex min-h-10 items-center gap-1 rounded-lg px-1 text-sm font-bold text-muted hover:text-ink"><ArrowLeft size={16} /> All quests</Link>
+      <header className="card grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2.5 p-4 sm:gap-x-4 sm:p-5">
+        <Ring pct={p.pct} size={60} stroke={6} color={p.allMastered ? "var(--success)" : "var(--primary)"}>
+          <span className="display text-base font-semibold">{p.pct}%</span>
         </Ring>
-        <div className="min-w-0 flex-1">
-          <h1 className="display truncate text-xl font-semibold sm:text-2xl">{topic.emoji} {topic.title}</h1>
+        <div className="min-w-0">
+          <h1 className="display line-clamp-2 text-lg font-semibold leading-snug sm:text-2xl">{topic.emoji} {topic.title}</h1>
           <p className="text-sm text-muted">{p.mastered} mastered · {p.reviewing} growing · {p.learning + p.available + p.locked} to learn</p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
+        </div>
+        <div className="col-span-2 sm:col-span-1 sm:col-start-2">
+          <div className="flex flex-wrap gap-1.5">
             {topic.status === "COMPLETED" ? <span className="chip bg-success-soft text-success">🏆 100% mastered</span> : topic.status === "PAUSED" ? <span className="chip">Paused</span> : <FeasibilityChip value={topic.feasibility} />}
             {days != null && topic.status === "ACTIVE" && <span className="chip">{days >= 0 ? `${days} days to deadline` : `${-days} days past deadline`}</span>}
             {topic.projectedCompletion && topic.status === "ACTIVE" && <span className="chip">100% by ~{formatDate(topic.projectedCompletion)}</span>}
@@ -67,7 +70,7 @@ export default async function TopicPage({ params, searchParams }: { params: Prom
           </div>
         </div>
       </header>
-      <nav className="-mx-4 overflow-x-auto px-4" aria-label="Sections">
+      <TabScroller label="Sections">
         <div className="flex w-max gap-1.5">
           {TABS.map((t) => (
             <Link key={t.key} href={`${base}?tab=${t.key}`} scroll={false} aria-current={tab === t.key ? "page" : undefined} className={`flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-sm font-bold ${tab === t.key ? "bg-primary text-on-primary" : "bg-card text-muted border border-line hover:text-ink"}`}>
@@ -75,7 +78,7 @@ export default async function TopicPage({ params, searchParams }: { params: Prom
             </Link>
           ))}
         </div>
-      </nav>
+      </TabScroller>
       {tab === "today" && <TodayTab topic={topic} user={user} garden={garden} welcome={sp.welcome === "1"} />}
       {tab === "path" && <PathTab topic={topic} garden={garden} today={today} />}
       {tab === "garden" && <GardenTab topic={topic} garden={garden} today={today} />}

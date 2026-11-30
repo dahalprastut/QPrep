@@ -119,6 +119,20 @@ technique to use: choosing between techniques is exactly where learners go wrong
   `CFG.ingest.extractWindowChars`, passing only the names of earlier concepts. Before this, the part of a chapter
   beyond about 4,000 words was silently ignored.
 
+## Visual design: the Q design system
+- QPrep uses the shared Q design system (kept outside this repo, in `../designSystem/Q`). Its tokens are copied
+  into `src/app/globals.css`, because Vercel builds only this repo. The app's own names (`--bg`, `--card`,
+  `--primary`, `--accent`…) are mapped onto Q tokens, so Tailwind classes such as `bg-card` keep working.
+- Day and Night themes follow the device setting.
+- Purple as text uses `text-primary-text` (Q's `purple-text`). `q-purple` itself is too dark to read on Night.
+- Teal accent → purple tint, orange streak → pink, gold → `warning`. Q has no teal or orange.
+- Type is Plus Jakarta Sans only (500 body, 700 headings, 800 wordmark), plus Inconsolata for code. Fredoka is gone.
+- The logo (`Logo` in `src/components/ui.tsx`) is the gradient Q mark followed by "Prep" as one word. The SVG is
+  copied from the design system and must not be redrawn. `public/icon.svg` is Q's app icon, and the PNGs are
+  rendered from it.
+- Cards are Q panels: border, no shadow. Buttons are pills with no lift. The gradient belongs only to the Q mark
+  and the `.q-streak` bar.
+
 ## Not built yet
 EPUB upload, OCR for scanned PDFs, an in-app PDF viewer (passages are shown as text with page numbers), email
 reminders, streak repair, admin usage page, data export of everything (per-topic Markdown export exists).

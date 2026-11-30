@@ -18,7 +18,7 @@ export function QueuedCard({ id, title, emoji, planned, upNext }: { id: string; 
           <p className="text-sm text-muted">{planned ? "Planned. Add your material when you are ready to begin." : "Waiting. Nothing is built, and no AI credit is used, until you start it."}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <span className="chip">{planned ? "Planned" : "Not started"}</span>
-            {upNext && <span className="chip bg-primary-soft text-primary">Up next</span>}
+            {upNext && <span className="chip bg-primary-soft text-primary-text">Up next</span>}
           </div>
         </div>
       </div>
@@ -26,7 +26,7 @@ export function QueuedCard({ id, title, emoji, planned, upNext }: { id: string; 
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3 text-sm">
         <button className="font-semibold text-muted underline" disabled={pending} onClick={() => { if (confirm(`Remove “${title}”?`)) start(() => deleteTopicAction(id)); }}>Remove</button>
         {planned ? (
-          <Link href={`/app/topics/new?planned=${id}`} className="inline-flex items-center gap-1 font-extrabold text-primary">Add material <ArrowRight size={16} /></Link>
+          <Link href={`/app/topics/new?planned=${id}`} className="inline-flex items-center gap-1 font-extrabold text-primary-text">Add material <ArrowRight size={16} /></Link>
         ) : (
           <button className="btn btn-primary btn-sm" disabled={pending} onClick={() => start(async () => { const r = await startQueuedTopicAction(id); if (r?.error) setError(r.error); })}>{pending ? "Starting…" : "Start this quest"} <ArrowRight size={16} /></button>
         )}

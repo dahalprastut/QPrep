@@ -87,7 +87,7 @@ export async function NotebookTab({ topic, q, garden }: { topic: Topic; q: strin
           <ul className="card divide-y divide-line">
             {learned.map((c) => (
               <li key={c.id} className="p-3.5">
-                <Link href={`/app/topics/${topic.id}?tab=notebook&c=${c.id}`} scroll={false} className="font-extrabold hover:text-primary">{c.status === "MASTERED" ? "🌸" : "🌱"} {c.name}</Link>
+                <Link href={`/app/topics/${topic.id}?tab=notebook&c=${c.id}`} scroll={false} className="font-extrabold hover:text-primary-text">{c.status === "MASTERED" ? "🌸" : "🌱"} {c.name}</Link>
                 <p className="text-sm text-muted">{c.summary}</p>
               </li>
             ))}

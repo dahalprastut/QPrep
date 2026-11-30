@@ -49,7 +49,7 @@ export function Results({ topicId, title, emoji, report, today, deadline: d0, da
             {LEVELS.map((l, i) => (
               <div key={l}>
                 <div className={`h-2.5 rounded-full ${i <= lvl ? "bg-primary" : "bg-line"}`} />
-                <p className={`mt-1 text-xs font-bold ${i === lvl ? "text-primary" : "text-muted"}`}>{l}</p>
+                <p className={`mt-1 text-xs font-bold ${i === lvl ? "text-primary-text" : "text-muted"}`}>{l}</p>
               </div>
             ))}
           </div>
@@ -83,7 +83,7 @@ export function Results({ topicId, title, emoji, report, today, deadline: d0, da
       {report.studyFirst.length > 0 && (
         <div className="card p-5">
           <h2 className="font-extrabold">🚀 What you&apos;ll study first</h2>
-          <ol className="mt-2 flex flex-wrap gap-2">{report.studyFirst.map((s, i) => <li key={s} className="chip bg-primary-soft text-primary !text-sm">{i + 1}. {s}</li>)}</ol>
+          <ol className="mt-2 flex flex-wrap gap-2">{report.studyFirst.map((s, i) => <li key={s} className="chip bg-primary-soft text-primary-text !text-sm">{i + 1}. {s}</li>)}</ol>
         </div>
       )}
 
@@ -117,10 +117,10 @@ export function Results({ topicId, title, emoji, report, today, deadline: d0, da
         {awaiting && (
           <div className="mt-5 grid gap-5 border-t border-line pt-5 sm:grid-cols-2">
             <div>
-              <label className="label" htmlFor="min">Minutes per study day: <span className="text-primary">{minutes}</span> <span className="font-normal text-muted">({studyDaysPerWeek} days/week)</span></label>
+              <label className="label" htmlFor="min">Minutes per study day: <span className="text-primary-text">{minutes}</span> <span className="font-normal text-muted">({studyDaysPerWeek} days/week)</span></label>
               <input id="min" type="range" min={5} max={120} step={5} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="w-full accent-[var(--primary)]" />
               {est.recommendedDailyMinutes && deadline && est.recommendedDailyMinutes !== minutes && (
-                <button className="mt-1 text-sm font-bold text-primary underline" onClick={() => setMinutes(est.recommendedDailyMinutes!)}>Use the suggested {est.recommendedDailyMinutes} min</button>
+                <button className="mt-1 text-sm font-bold text-primary-text underline" onClick={() => setMinutes(est.recommendedDailyMinutes!)}>Use the suggested {est.recommendedDailyMinutes} min</button>
               )}
             </div>
             <div>
@@ -130,7 +130,7 @@ export function Results({ topicId, title, emoji, report, today, deadline: d0, da
                 {deadline && <button className="btn btn-ghost" onClick={() => setDeadline("")}>Clear</button>}
               </div>
               {est.projectedCompletion && deadline && diffDays(deadline, est.projectedCompletion) > 0 && (
-                <button className="mt-1 text-sm font-bold text-primary underline" onClick={() => setDeadline(addDays(est.projectedCompletion!, 3))}>Move it to {formatDate(addDays(est.projectedCompletion, 3))}</button>
+                <button className="mt-1 text-sm font-bold text-primary-text underline" onClick={() => setDeadline(addDays(est.projectedCompletion!, 3))}>Move it to {formatDate(addDays(est.projectedCompletion, 3))}</button>
               )}
             </div>
             {hasNonCore && (

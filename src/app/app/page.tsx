@@ -42,7 +42,7 @@ export default async function Dashboard() {
                 <div className={`grid h-9 w-full place-items-center rounded-xl text-sm ${d.active ? "bg-streak-soft text-streak" : d.frozen ? "bg-accent-soft text-accent" : "bg-card2 text-muted"} ${d.isToday ? "ring-2 ring-primary" : ""}`} title={`${formatDate(d.date)}: ${d.active ? `${d.minutes} min` : d.frozen ? "streak freeze used" : "no study"}`}>
                   {d.active ? "🔥" : d.frozen ? "❄️" : "·"}
                 </div>
-                <span className={`text-[11px] font-bold ${d.isToday ? "text-primary" : "text-muted"}`}>{formatDate(d.date, { weekday: "narrow" })}</span>
+                <span className={`text-[11px] font-bold ${d.isToday ? "text-primary-text" : "text-muted"}`}>{formatDate(d.date, { weekday: "narrow" })}</span>
               </div>
             ))}
           </div>
@@ -141,7 +141,7 @@ export default async function Dashboard() {
                     <span className="font-semibold text-muted">
                       {st === "ACTIVE" ? (pending.length ? `Today: ${pending.length} ${pending.length === 1 ? "task" : "tasks"} · ~${minutesLabel(pendingMinutes)}` : doneToday ? "Done for today ✓" : nextDate ? `Next session ${relativeDay(nextDate, today)}` : "Nothing due") : st === "COMPLETED" ? (pending.length ? `Upkeep today: ${pending.length} short ${pending.length === 1 ? "review" : "reviews"} · ~${minutesLabel(pendingMinutes)}` : nextDate ? `Next upkeep review ${relativeDay(nextDate, today)}` : "Mastered and kept") : st === "PAUSED" ? "Resume whenever you're ready" : ""}
                     </span>
-                    <span className="inline-flex items-center gap-1 font-extrabold text-primary">
+                    <span className="inline-flex items-center gap-1 font-extrabold text-primary-text">
                       {(st === "ACTIVE" || st === "COMPLETED") && pending.length ? "Start" : st === "READY_FOR_DIAGNOSTIC" ? "Start skill check" : st === "DIAGNOSING" ? "Continue" : st === "AWAITING_CONFIRMATION" ? "See results" : st === "FAILED" ? "Fix it" : "Open"} <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </div>

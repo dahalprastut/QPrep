@@ -74,13 +74,13 @@ export function Study(p: Props) {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="flex items-center justify-between gap-2">
-        <Link href={`/app/topics/${p.topicId}`} className="inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink"><ArrowLeft size={16} /> {p.topicTitle}</Link>
+        <Link href={`/app/topics/${p.topicId}`} className="-ml-1 inline-flex min-h-10 items-center gap-1 rounded-lg px-1 text-sm font-bold text-muted hover:text-ink"><ArrowLeft size={16} /> {p.topicTitle}</Link>
         <button className="chip !text-sm" onClick={() => setRunning(!running)} aria-label={running ? "Pause study timer" : "Resume study timer"}>
           <Timer size={14} /> {mm}:{ss} {running ? <Pause size={13} /> : <Play size={13} />}
         </button>
       </div>
       <header className="mt-3">
-        <p className="text-xs font-extrabold uppercase tracking-wide text-primary">{p.isRelearn ? "Refresher" : "Learn"}{p.partLabel ? ` · ${p.partLabel}` : ""} · about {p.estMinutes} min</p>
+        <p className="text-xs font-extrabold uppercase tracking-wide text-primary-text">{p.isRelearn ? "Refresher" : "Learn"}{p.partLabel ? ` · ${p.partLabel}` : ""} · about {p.estMinutes} min</p>
         <h1 className="display text-2xl font-semibold sm:text-3xl">{p.concept.name}</h1>
         <p className="mt-1 text-muted">{p.concept.summary}</p>
       </header>
@@ -123,7 +123,7 @@ export function Study(p: Props) {
             <p className="mb-3 text-xs font-bold text-muted">{p.strict ? "📖 From your material" : "🤖 AI-written lesson (not from your own book)"}</p>
             {p.chunks.map((c, i) => (
               <section key={c.id} className={i ? "mt-5 border-t border-line pt-5" : ""}>
-                {(c.section || c.pageStart) && <p className="mb-1 text-xs font-bold text-primary">{c.section}{c.pageStart ? ` · p. ${c.pageStart}${c.pageEnd && c.pageEnd !== c.pageStart ? `–${c.pageEnd}` : ""}` : ""}</p>}
+                {(c.section || c.pageStart) && <p className="mb-1 text-xs font-bold text-primary-text">{c.section}{c.pageStart ? ` · p. ${c.pageStart}${c.pageEnd && c.pageEnd !== c.pageStart ? `–${c.pageEnd}` : ""}` : ""}</p>}
                 {c.text.split(/\n\n+/).map((para, k) => <p key={k} className="mb-3 text-[1.03rem] leading-relaxed">{para}</p>)}
               </section>
             ))}
@@ -162,7 +162,7 @@ export function Study(p: Props) {
             <p className="text-sm text-muted">Ten seconds, honest answers. Your plan adjusts to what you tell it.</p>
             <div className="mt-4 space-y-5">
               <div>
-                <label className="label" htmlFor="min">Minutes studied: <span className="text-primary">{minutes}</span></label>
+                <label className="label" htmlFor="min">Minutes studied: <span className="text-primary-text">{minutes}</span></label>
                 <input id="min" type="range" min={1} max={Math.max(90, minutes)} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="w-full accent-[var(--primary)]" />
               </div>
               <div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, Flame, Home, Settings, Snowflake } from "lucide-react";
+import { Bell, Flame, Settings, Snowflake } from "lucide-react";
 import { requireUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { ensureFresh } from "@/server/services/plan";
@@ -9,6 +9,7 @@ import { levelInfo } from "@/server/engine/gamification";
 import { Logo } from "@/components/ui";
 import { TimeBanner } from "@/components/time-banner";
 import { PwaSetup } from "@/components/pwa";
+import { BottomNav } from "@/components/bottom-nav";
 import { aiStatus } from "@/server/llm/gateway";
 import { CreditMeter } from "@/components/ai-settings";
 
@@ -60,15 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         )}
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-5 sm:pb-12">{children}</main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 backdrop-blur sm:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} aria-label="Main">
-        <div className="mx-auto grid max-w-md grid-cols-3">
-          {[{ href: "/app", label: "Quests", Icon: Home }, { href: "/app/inbox", label: "Inbox", Icon: Bell }, { href: "/app/settings", label: "Me", Icon: Settings }].map(({ href, label, Icon }) => (
-            <Link key={href} href={href} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-bold text-muted">
-              <Icon size={20} aria-hidden />{label}
-            </Link>
-          ))}
-        </div>
-      </nav>
+      <BottomNav unread={unread} />
       <PwaSetup />
     </div>
   );

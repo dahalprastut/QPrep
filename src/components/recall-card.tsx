@@ -34,7 +34,7 @@ export function RecallCard({ topicId, conceptId, conceptName, kicker, continueLa
   if (!check) {
     return (
       <div className="card anim-up p-5 sm:p-7">
-        <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-primary"><EyeOff size={14} aria-hidden /> {kicker}</p>
+        <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-primary-text"><EyeOff size={14} aria-hidden /> {kicker}</p>
         <h2 className="display mt-1 text-xl font-semibold sm:text-2xl">Explain {conceptName} from memory</h2>
         <p className="mt-1 text-muted">Nothing in front of you. Write it the way you would teach a beginner: what it is, <b className="text-ink">why</b> it is true, and how you would use it. A quick sketch on paper helps too.</p>
         <label className="sr-only" htmlFor="recall-text">Your explanation from memory</label>
@@ -53,12 +53,12 @@ export function RecallCard({ topicId, conceptId, conceptName, kicker, continueLa
   const total = check.points.length;
   return (
     <div className="card anim-up p-5 sm:p-7">
-      <p className="text-xs font-extrabold uppercase tracking-wide text-primary">Check it against the source</p>
+      <p className="text-xs font-extrabold uppercase tracking-wide text-primary-text">Check it against the source</p>
       <h2 className="display mt-1 text-xl font-semibold sm:text-2xl">{covered} of {total} key points</h2>
       <p className="mt-1 text-muted">{check.feedback ?? (check.graded ? "" : "Compare what you wrote with each point and tick the ones your explanation really had. Be honest: the misses are your study list, not a score.")}</p>
       {text.trim() && (
         <details className="mt-3 rounded-xl bg-card2 p-3 text-sm">
-          <summary className="cursor-pointer font-bold">What you wrote</summary>
+          <summary className="-my-2 cursor-pointer py-2.5 font-bold">What you wrote</summary>
           <p className="mt-2 whitespace-pre-wrap text-muted">{text.trim()}</p>
         </details>
       )}

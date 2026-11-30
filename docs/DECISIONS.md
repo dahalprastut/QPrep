@@ -10,6 +10,10 @@ Where the build differs from `BUILD_PLAN.md`, and choices the plan left open.
 - **Files in Supabase Storage** (`src/server/storage.ts`), or `data/uploads` locally. Vercel functions accept at
   most 4.5 MB per request, so the browser uploads books straight to storage with a signed URL and then creates the
   quest with the file's key. A key is only accepted inside the uploading learner's own `incoming/<userId>/` folder.
+- **Upload limit: 50 MB, counted as 50,000,000 bytes** (`MAX_UPLOAD_MB`, `src/lib/uploads.ts`). Supabase's free
+  plan refuses larger files, and Supabase counts 1 MB as 1,000,000 bytes. The wizard shows the limit and checks the
+  size as soon as a file is chosen; if storage still refuses a file, the learner is told it is too large rather than
+  to check their connection. Raising the limit needs a paid Supabase plan and a higher bucket limit as well.
 - **No vector search.** The tutor retrieves a concept's own passages plus keyword-matched passages. A topic has at
   most a few hundred passages, so this is fast and good enough; embeddings can be added behind `retrieve()`.
 - **Builds in steps, no job queue.** Vercel stops a request after 300 s, and a real model can take longer than that

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, FileUp, BookOpen, ClipboardPaste, Sparkles, Plus, X, Check } from "lucide-react";
 import { addDays, formatDate } from "@/lib/dates";
 import { splitTopics } from "@/lib/topics";
+import { formatMb, maxUploadBytes, tooLargeMessage } from "@/lib/uploads";
 
 const EMOJIS = ["📘", "🧮", "🧪", "🧠", "💻", "🌍", "🎵", "⚖️", "📈", "🩺", "🗣️", "🎨"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -29,9 +30,11 @@ type Props = {
   ai: "mock" | "free" | "own" | "exhausted";
   subjects: { id: string; name: string; emoji: string }[];
   initial?: { subjectId?: string; title?: string; plannedId?: string };
+  /** Largest file the server and storage accept, in MB (1 MB = 1,000,000 bytes). */
+  maxUploadMb: number;
 };
 
-export function Wizard({ today, ai, subjects, initial }: Props) {
+export function Wizard({ today, ai, subjects, initial, maxUploadMb }: Props) {
   const router = useRouter();
   const aiConnected = ai === "free" || ai === "own";
   const [step, setStep] = useState(0);
@@ -57,10 +60,17 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const fileTooLarge = !!file && file.size > maxUploadBytes(maxUploadMb);
+
+  /** Takes a chosen or dropped file and says straight away if it is too large, before the learner fills in the rest. */
+  function chooseFile(f: File | null) {
+    setFile(f);
+    setError(f && f.size > maxUploadBytes(maxUploadMb) ? tooLargeMessage(f.size, maxUploadMb) : null);
+  }
 
   const canNext = [
     source === "demo" || (title.trim().length > 1 && (newSubject ? subjectName.trim().length > 1 : !!subjectId)),
-    source === "demo" || source === "open" || (source === "file" ? !!file : text.trim().split(/\s+/).length >= 150),
+    source === "demo" || source === "open" || (source === "file" ? !!file && !fileTooLarge : text.trim().split(/\s+/).length >= 150),
     days.some(Boolean),
     true,
   ][step];
@@ -71,9 +81,19 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
     const t = await fetch("/api/uploads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: f.name, size: f.size }) });
     const target = await t.json();
     if (!t.ok) throw new Error(target.error ?? "The upload could not be prepared.");
-    setStatus(`Uploading ${f.name}…`);
-    const up = await fetch(target.url, { method: target.method, headers: target.headers, body: f });
-    if (!up.ok) throw new Error("The upload failed. Check your connection and try again.");
+    setStatus(`Uploading ${f.name} (${formatMb(f.size)})…`);
+    let up: Response;
+    try {
+      up = await fetch(target.url, { method: target.method, headers: target.headers, body: f });
+    } catch {
+      throw new Error("The upload was interrupted. Check your connection and try again.");
+    }
+    if (!up.ok) {
+      // Supabase Storage answers 400 with statusCode "413" for a file over the bucket's limit.
+      const body = (await up.json().catch(() => ({}))) as { statusCode?: string };
+      if (up.status === 413 || body.statusCode === "413") throw new Error(tooLargeMessage(f.size, maxUploadMb));
+      throw new Error(`The file storage refused the upload (error ${body.statusCode ?? up.status}). Please try again in a minute.`);
+    }
     return target.key as string;
   }
 
@@ -116,7 +136,7 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
   }
 
   const sources = [
-    { key: "file" as const, Icon: FileUp, title: "Upload a book or notes", body: "PDF, TXT or Markdown. Every question will come strictly from this material. A whole book is fine: it is split into chapter-sized quests for you." },
+    { key: "file" as const, Icon: FileUp, title: "Upload a book or notes", body: `PDF, TXT or Markdown, up to ${maxUploadMb} MB. Every question will come strictly from this material. A whole book is fine: it is split into chapter-sized quests for you.` },
     { key: "text" as const, Icon: ClipboardPaste, title: "Paste text", body: "Lecture notes, an article, a chapter — anything with a few paragraphs." },
     { key: "demo" as const, Icon: BookOpen, title: "Try the demo book", body: "“A Friendly Introduction to Probability” — 9 concepts, ready in seconds." },
     { key: "open" as const, Icon: Sparkles, title: "No material — let AI build the course", body: aiConnected ? "The AI designs a syllabus and writes the lessons. Marked as AI-generated." : ai === "exhausted" ? "Needs AI credit. Add your own API key in Settings → AI model." : "Needs an AI model. Add your own API key in Settings → AI model." },
@@ -216,11 +236,11 @@ export function Wizard({ today, ai, subjects, initial }: Props) {
             </div>
             {source === "file" && (
               <div>
-                <input ref={fileRef} type="file" accept=".pdf,.txt,.md,.markdown" className="sr-only" id="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-                <label htmlFor="file" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) setFile(f); }} className="grid cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-line p-6 text-center hover:bg-card2">
+                <input ref={fileRef} type="file" accept=".pdf,.txt,.md,.markdown" className="sr-only" id="file" onChange={(e) => chooseFile(e.target.files?.[0] ?? null)} />
+                <label htmlFor="file" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) chooseFile(f); }} className="grid cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-line p-6 text-center hover:bg-card2">
                   <FileUp className="text-primary-text" />
                   <span className="mt-2 font-bold">{file ? file.name : "Choose a file or drop it here"}</span>
-                  <span className="text-sm text-muted">{file ? `${(file.size / 1024 / 1024).toFixed(1)} MB · tap to change` : "PDF, TXT or MD · up to 50 MB"}</span>
+                  <span className="text-sm text-muted">{file ? `${formatMb(file.size)} · tap to change` : `PDF, TXT or MD · up to ${maxUploadMb} MB`}</span>
                 </label>
               </div>
             )}

@@ -2,6 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { DEFAULT_MAX_UPLOAD_MB } from "@/lib/uploads";
 
 /**
  * File storage for uploaded books and split-book parts.
@@ -11,7 +12,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * The browser uploads books straight to storage through a short-lived signed URL, because Vercel functions accept
  * request bodies of at most 4.5 MB.
  */
-export const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB ?? 50);
+/** Largest upload in MB (1 MB = 1,000,000 bytes). Supabase's free plan refuses files over 50 MB whatever this says. */
+export const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB) || DEFAULT_MAX_UPLOAD_MB;
 const BUCKET = process.env.SUPABASE_BUCKET || "uploads";
 const LOCAL_DIR = path.join(process.cwd(), "data", "uploads");
 

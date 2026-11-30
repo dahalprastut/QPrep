@@ -3,6 +3,7 @@ import { db } from "@/server/db";
 import { todayFor } from "@/server/clock";
 import { aiStatus } from "@/server/llm/gateway";
 import { Wizard } from "@/components/wizard";
+import { MAX_UPLOAD_MB } from "@/server/storage";
 
 export const metadata = { title: "New quest" };
 
@@ -15,5 +16,5 @@ export default async function NewTopic({ searchParams }: { searchParams: Promise
     sp.planned ? db.topic.findFirst({ where: { id: sp.planned, userId: user.id, status: "QUEUED", sourceName: null } }) : null,
   ]);
   const initial = planned ? { subjectId: planned.subjectId ?? undefined, title: planned.title, plannedId: planned.id } : { subjectId: sp.subject };
-  return <Wizard today={todayFor(user)} ai={ai.mode === "shared" ? "free" : ai.mode} subjects={subjects} initial={initial} />;
+  return <Wizard today={todayFor(user)} ai={ai.mode === "shared" ? "free" : ai.mode} subjects={subjects} initial={initial} maxUploadMb={MAX_UPLOAD_MB} />;
 }

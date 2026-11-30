@@ -145,7 +145,8 @@ only needed for builds you navigate away from.
 - **Vercel logs:** project → **Logs** (or **Deployments → a deployment → Functions**).
 - **"Can't reach database server":** check `DATABASE_URL` (port 6543, password, `?pgbouncer=true`), and that the
   Supabase project isn't paused.
-- **Uploads fail:** check `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY`. Files over 50 MB are
-  refused by the free plan.
+- **Uploads fail:** check `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY`. Files over 50 MB
+  (50,000,000 bytes) are refused by the free plan; the app checks this before uploading. To allow larger books on a
+  paid plan, raise the global limit (**Storage → Settings**), the `uploads` bucket's limit, and `MAX_UPLOAD_MB`.
 - **Login doesn't stick:** the site must be opened over `https://` (the `.vercel.app` address is).
 - **"APP_SECRET is not set":** add it in Vercel's environment variables and redeploy.

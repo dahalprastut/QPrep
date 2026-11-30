@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { maxUploadBytes, tooLargeMessage } from "@/lib/uploads";
 import { getUser } from "@/server/auth";
 import { createUploadTarget, keys, putObject, verifyLocalUpload, MAX_UPLOAD_MB } from "@/server/storage";
 
@@ -11,7 +12,8 @@ export async function POST(req: Request) {
   const { name, size } = (await req.json().catch(() => ({}))) as { name?: string; size?: number };
   const ext = String(name ?? "").toLowerCase().split(".").pop() ?? "";
   if (!TYPES[ext]) return NextResponse.json({ error: "Please upload a PDF, TXT or Markdown file." }, { status: 400 });
-  if (!size || size > MAX_UPLOAD_MB * 1024 * 1024) return NextResponse.json({ error: `That file is larger than ${MAX_UPLOAD_MB} MB.` }, { status: 400 });
+  if (!size) return NextResponse.json({ error: "This file is empty." }, { status: 400 });
+  if (size > maxUploadBytes(MAX_UPLOAD_MB)) return NextResponse.json({ error: tooLargeMessage(size, MAX_UPLOAD_MB) }, { status: 413 });
   try {
     return NextResponse.json(await createUploadTarget(keys.incoming(user.id), TYPES[ext]));
   } catch (e) {
@@ -26,7 +28,9 @@ export async function PUT(req: Request) {
   const key = u.searchParams.get("key") ?? "";
   if (!verifyLocalUpload(key, u.searchParams.get("exp") ?? "", u.searchParams.get("sig") ?? "")) return NextResponse.json({ error: "This upload link is not valid." }, { status: 403 });
   const buf = Buffer.from(await req.arrayBuffer());
-  if (!buf.length || buf.length > MAX_UPLOAD_MB * 1024 * 1024) return NextResponse.json({ error: `The file must be between 1 byte and ${MAX_UPLOAD_MB} MB.` }, { status: 400 });
+  if (!buf.length) return NextResponse.json({ error: "This file is empty." }, { status: 400 });
+  // Same status and body shape as Supabase Storage, so the browser handles both the same way.
+  if (buf.length > maxUploadBytes(MAX_UPLOAD_MB)) return NextResponse.json({ statusCode: "413", error: "Payload too large" }, { status: 413 });
   await putObject(key, buf, req.headers.get("content-type") ?? "application/octet-stream");
   return NextResponse.json({ ok: true });
 }

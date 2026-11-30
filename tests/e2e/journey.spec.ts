@@ -316,6 +316,11 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
   await page.getByRole("button", { name: "Next", exact: true }).click();
   // Upload a file: the browser sends it straight to storage, then creates the quest with its key.
   await page.getByRole("button", { name: /Upload a book or notes/ }).click();
+  await expect(page.getByText(/up to 50 MB/).first()).toBeVisible();
+  // A file over the limit (51 MB, which is still under 50 × 1024 × 1024 bytes) is refused at once, with the reason.
+  await page.locator('input[type="file"]').setInputFiles({ name: "big-book.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(51_000_000) });
+  await expect(page.getByText("This file is 51.0 MB, and the limit is 50 MB")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
   await page.locator('input[type="file"]').setInputFiles({ name: "docker-notes.md", mimeType: "text/markdown", buffer: Buffer.from(NOTES) });
   await expect(page.getByText("docker-notes.md")).toBeVisible();
   await page.getByRole("button", { name: "Next", exact: true }).click();

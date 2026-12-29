@@ -3,10 +3,11 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, FileUp, BookOpen, ClipboardPaste, Sparkles, Plus, X, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileUp, FolderOpen, BookOpen, ClipboardPaste, Sparkles, Plus, X, Check } from "lucide-react";
 import { addDays, formatDate } from "@/lib/dates";
 import { splitTopics } from "@/lib/topics";
 import { formatMb, maxUploadBytes, tooLargeMessage } from "@/lib/uploads";
+import { wikiFromDrop, wikiFromInput, type PickedWiki } from "@/lib/wiki-browser";
 
 const EMOJIS = ["📘", "🧮", "🧪", "🧠", "💻", "🌍", "🎵", "⚖️", "📈", "🩺", "🗣️", "🎨"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -48,8 +49,10 @@ export function Wizard({ today, ai, subjects, initial, maxUploadMb }: Props) {
   const [goal, setGoal] = useState("");
   const [focus, setFocus] = useState("");
   const [emoji, setEmoji] = useState("📘");
-  const [source, setSource] = useState<"file" | "text" | "demo" | "open">("file");
+  const [source, setSource] = useState<"file" | "wiki" | "text" | "demo" | "open">("file");
   const [file, setFile] = useState<File | null>(null);
+  const [wiki, setWiki] = useState<PickedWiki | null>(null);
+  const [reading, setReading] = useState(false);
   const [text, setText] = useState("");
   const [deadline, setDeadline] = useState<string>(addDays(today, 30));
   const [minutes, setMinutes] = useState(30);
@@ -61,6 +64,7 @@ export function Wizard({ today, ai, subjects, initial, maxUploadMb }: Props) {
   const [status, setStatus] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const fileTooLarge = !!file && file.size > maxUploadBytes(maxUploadMb);
+  const wikiTooLarge = !!wiki && wiki.bundle.size > maxUploadBytes(maxUploadMb);
 
   /** Takes a chosen or dropped file and says straight away if it is too large, before the learner fills in the rest. */
   function chooseFile(f: File | null) {
@@ -68,9 +72,25 @@ export function Wizard({ today, ai, subjects, initial, maxUploadMb }: Props) {
     setError(f && f.size > maxUploadBytes(maxUploadMb) ? tooLargeMessage(f.size, maxUploadMb) : null);
   }
 
+  /** Reads the pages of a picked or dropped wiki folder (subfolders included) into one bundle for the upload. */
+  async function chooseWiki(read: () => Promise<PickedWiki>) {
+    setReading(true);
+    setError(null);
+    try {
+      const w = await read();
+      setWiki(w);
+      if (w.bundle.size > maxUploadBytes(maxUploadMb)) setError(`The pages of this wiki add up to ${formatMb(w.bundle.size)}, and the limit is ${maxUploadMb} MB. Import one of its subfolders instead.`);
+    } catch (e) {
+      setWiki(null);
+      setError(e instanceof Error ? e.message : "This folder could not be read.");
+    } finally {
+      setReading(false);
+    }
+  }
+
   const canNext = [
     source === "demo" || (title.trim().length > 1 && (newSubject ? subjectName.trim().length > 1 : !!subjectId)),
-    source === "demo" || source === "open" || (source === "file" ? !!file && !fileTooLarge : text.trim().split(/\s+/).length >= 150),
+    source === "demo" || source === "open" || (source === "file" ? !!file && !fileTooLarge : source === "wiki" ? !!wiki && !wikiTooLarge && !reading : text.trim().split(/\s+/).length >= 150),
     days.some(Boolean),
     true,
   ][step];
@@ -123,6 +143,10 @@ export function Wizard({ today, ai, subjects, initial, maxUploadMb }: Props) {
         fd.set("uploadKey", await uploadFile(file));
         fd.set("fileName", file.name);
       }
+      if (source === "wiki" && wiki) {
+        fd.set("uploadKey", await uploadFile(wiki.bundle));
+        fd.set("fileName", wiki.bundle.name);
+      }
       setStatus("Creating your quest…");
       const res = await fetch("/api/topics", { method: "POST", body: fd });
       const data = await res.json();
@@ -137,6 +161,7 @@ export function Wizard({ today, ai, subjects, initial, maxUploadMb }: Props) {
 
   const sources = [
     { key: "file" as const, Icon: FileUp, title: "Upload a book or notes", body: `PDF, TXT or Markdown, up to ${maxUploadMb} MB. Every question will come strictly from this material. A whole book is fine: it is split into chapter-sized quests for you.` },
+    { key: "wiki" as const, Icon: FolderOpen, title: "Import a wiki folder", body: "A knowledge base an AI agent built from your notes: Markdown pages in subfolders, linked with [[wikilinks]]. Import the whole folder. Questions come only from its pages; a big wiki becomes several quests, and long concepts are split into several chapters." },
     { key: "text" as const, Icon: ClipboardPaste, title: "Paste text", body: "Lecture notes, an article, a chapter — anything with a few paragraphs." },
     { key: "demo" as const, Icon: BookOpen, title: "Try the demo book", body: "“A Friendly Introduction to Probability” — 9 concepts, ready in seconds." },
     { key: "open" as const, Icon: Sparkles, title: "No material — let AI build the course", body: aiConnected ? "The AI designs a syllabus and writes the lessons. Marked as AI-generated." : ai === "exhausted" ? "Needs AI credit. Add your own API key in Settings → AI model." : "Needs an AI model. Add your own API key in Settings → AI model." },
@@ -241,6 +266,16 @@ export function Wizard({ today, ai, subjects, initial, maxUploadMb }: Props) {
                   <FileUp className="text-primary-text" />
                   <span className="mt-2 font-bold">{file ? file.name : "Choose a file or drop it here"}</span>
                   <span className="text-sm text-muted">{file ? `${formatMb(file.size)} · tap to change` : `PDF, TXT or MD · up to ${maxUploadMb} MB`}</span>
+                </label>
+              </div>
+            )}
+            {source === "wiki" && (
+              <div>
+                <input type="file" className="sr-only" id="wiki" multiple {...{ webkitdirectory: "", directory: "" }} onChange={(e) => { const l = e.target.files; if (l?.length) chooseWiki(() => wikiFromInput(l)); e.target.value = ""; }} />
+                <label htmlFor="wiki" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const items = e.dataTransfer.items; if (items?.length) chooseWiki(() => wikiFromDrop(items)); }} className="grid cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-line p-6 text-center hover:bg-card2">
+                  <FolderOpen className="text-primary-text" />
+                  <span className="mt-2 font-bold">{reading ? "Reading the folder…" : wiki ? wiki.name : "Choose the wiki folder or drop it here"}</span>
+                  <span className="text-sm text-muted">{wiki ? `${wiki.pages} ${wiki.pages === 1 ? "page" : "pages"}${wiki.bundle.size >= 100_000 ? ` · ${formatMb(wiki.bundle.size)}` : ""} · tap to change` : "Subfolders are included. Raw notes, templates and hidden folders are left out."}</span>
                 </label>
               </div>
             )}

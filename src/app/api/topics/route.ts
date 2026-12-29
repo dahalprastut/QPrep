@@ -7,6 +7,7 @@ import { OUT_OF_CREDIT, POOL_EMPTY } from "@/lib/ai-providers";
 import { DEMO_TITLE } from "@/server/llm/demo";
 import { getObject, putObject, deleteObjects, keys, ownsIncoming } from "@/server/storage";
 import { kickIngestion } from "@/server/background";
+import { isWikiName, parseWikiBundle } from "@/lib/wiki";
 
 export const maxDuration = 300;
 
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
   const fd = await req.formData();
-  const source = String(fd.get("source") ?? "file"); // file | text | demo | open
+  const source = String(fd.get("source") ?? "file"); // file | wiki | text | demo | open
   let title = String(fd.get("title") ?? "").trim().slice(0, 80);
   const goal = String(fd.get("goal") ?? "").trim().slice(0, 2000);
   const focus = String(fd.get("focus") ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 8);
@@ -41,18 +42,27 @@ export async function POST(req: Request) {
   let buf: Buffer | null = null;
   let sourceName: string | null = null;
   let uploadKey: string | null = null;
-  if (source === "file") {
-    // The browser has already uploaded the file to storage (see /api/uploads); we get its key and name.
+  if (source === "file" || source === "wiki") {
+    // The browser has already uploaded the file to storage (see /api/uploads); we get its key and name. A wiki folder
+    // comes as one bundle of its pages, made in the browser.
     uploadKey = String(fd.get("uploadKey") ?? "");
     const fileName = String(fd.get("fileName") ?? "");
     const ext = fileName.toLowerCase().split(".").pop() ?? "";
-    if (!ownsIncoming(user.id, uploadKey)) return NextResponse.json({ error: "Choose a file to upload." }, { status: 400 });
-    if (!["pdf", "txt", "md", "markdown"].includes(ext)) return NextResponse.json({ error: "Please upload a PDF, TXT or Markdown file." }, { status: 400 });
+    if (!ownsIncoming(user.id, uploadKey)) return NextResponse.json({ error: source === "wiki" ? "Choose a wiki folder to import." : "Choose a file to upload." }, { status: 400 });
+    if (source === "wiki" ? !isWikiName(fileName) : !["pdf", "txt", "md", "markdown"].includes(ext)) return NextResponse.json({ error: "Please upload a PDF, TXT or Markdown file." }, { status: 400 });
     const head = await getObject(uploadKey);
     if (!head?.length) return NextResponse.json({ error: "The upload did not arrive. Please try again." }, { status: 400 });
     if (ext === "pdf" && head.subarray(0, 5).toString() !== "%PDF-") {
       await deleteObjects([uploadKey]);
       return NextResponse.json({ error: "That file does not look like a real PDF." }, { status: 400 });
+    }
+    if (source === "wiki") {
+      try {
+        parseWikiBundle(head.toString("utf8"));
+      } catch (e) {
+        await deleteObjects([uploadKey]);
+        return NextResponse.json({ error: e instanceof Error ? e.message : "This wiki could not be read." }, { status: 400 });
+      }
     }
     sourceName = fileName.replace(/[^\w.\- ]+/g, "_").slice(-80);
   } else if (source === "text") {

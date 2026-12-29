@@ -148,4 +148,49 @@ describe("ingesting a book that is too big for one quest", () => {
     expect(t.subjectId).toBeNull();
     expect(t.title).toBe("Small notes");
   });
+
+  it("builds quests from an imported wiki folder, splitting a big concept into several chapters", async () => {
+    const { db } = await import("@/server/db");
+    const { runIngestion } = await import("@/server/ingestion/pipeline");
+    const { putObject, keys } = await import("@/server/storage");
+    const { WIKI_FORMAT } = await import("@/lib/wiki");
+    const { CFG } = await import("@/server/engine/config");
+    const para = (t: string, i: number) =>
+      `${t} matters because every system that uses ${t.toLowerCase()} depends on it in step ${i}. When ${t.toLowerCase()} fails, the learner must explain why the result changes and how to fix it.`;
+    const body = (t: string, sections: number, paras: number) =>
+      Array.from({ length: sections }, (_, s) => `## ${t} aspect ${s + 1}\n\n${Array.from({ length: paras }, (_, i) => para(`${t} ${s + 1}`, i)).join("\n\n")}`).join("\n\n");
+    const fm = (id: string, title: string, type: string) => `---\nid: ${id}\ntitle: ${title}\ntype: ${type}\n---\n# ${title}\n\n`;
+    const names = ["Containers", "Images", "Volumes", "Networks", "Compose", "Registries"];
+    const files = [
+      { path: "DevOps wiki/wiki/index.md", text: `${fm("index", "Index", "index")}- [[docker]]` },
+      { path: "DevOps wiki/wiki/topics/docker.md", text: `${fm("docker", "Docker", "topic")}${names.map((n) => `- [[${n.toLowerCase()}]]`).join("\n")}\n- [[orchestration]]` },
+      ...names.map((n) => ({ path: `DevOps wiki/wiki/concepts/${n.toLowerCase()}.md`, text: `${fm(n.toLowerCase(), n, "concept")}${body(n, 3, 6)}` })),
+      // One concept far longer than a learning unit.
+      { path: "DevOps wiki/wiki/concepts/orchestration.md", text: `${fm("orchestration", "Orchestration", "concept")}${body("Orchestration", 8, 20)}` },
+      { path: "DevOps wiki/raw/lecture.md", text: "raw notes stay out" },
+    ];
+    const topic = await db.topic.create({ data: { userId: made[0], title: "DevOps wiki", goal: "Master it", sourceName: "DevOps wiki.wiki.json", startDate: "2026-01-01" } });
+    await putObject(keys.source(topic.id), JSON.stringify({ format: WIKI_FORMAT, name: "DevOps wiki", files }));
+    await db.topic.update({ where: { id: topic.id }, data: { sourceKey: keys.source(topic.id) } });
+    await runIngestion(topic.id);
+    const t = await db.topic.findUniqueOrThrow({ where: { id: topic.id } });
+    expect(t.ingestError).toBeNull();
+    expect(t.status).toBe("READY_FOR_DIAGNOSTIC");
+    // About 9,500 words: more than one quest holds, so the rest waits in the same subject.
+    const all = await db.topic.findMany({ where: { subjectId: t.subjectId! }, orderBy: { partOrdinal: "asc" } });
+    expect(all.length).toBeGreaterThanOrEqual(2);
+    const parts = await Promise.all(all.map(async (q) => {
+      if (q.id === t.id) return [...new Set((await db.chunk.findMany({ where: { topicId: q.id }, orderBy: { ordinal: "asc" } })).map((c) => c.chapter))];
+      const { getObject } = await import("@/server/storage");
+      return (JSON.parse((await getObject(q.sourceKey!))!.toString("utf8")) as { chapters: { title: string }[] }).chapters.map((c) => c.title);
+    }));
+    const chapters = parts.flat();
+    const orch = chapters.filter((c) => c.startsWith("Orchestration (part"));
+    expect(orch.length).toBeGreaterThanOrEqual(2);
+    expect(chapters.join(" ")).not.toContain("raw notes");
+    expect(chapters[0]).toMatch(/^Docker: Containers|^Containers/);
+    expect(await db.concept.count({ where: { topicId: t.id } })).toBeGreaterThan(1);
+    const words = (await db.chunk.findMany({ where: { topicId: t.id } })).reduce((n, c) => n + c.text.split(/\s+/).length, 0);
+    expect(words).toBeLessThanOrEqual(CFG.ingest.maxWordsPerQuest);
+  });
 });

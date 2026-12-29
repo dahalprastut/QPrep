@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import path from "node:path";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 
 /**
  * Full journey with the offline (mock) model: sign up → demo quest → skill check → plan → study → report → quiz →
@@ -335,6 +336,38 @@ test("a learner goes from sign-up to a growing garden", async ({ page }, info) =
   await expect(page.getByRole("heading", { name: "AWS" })).toBeVisible(); // planned for later, in the same subject
   await expect(page.getByText("Planned", { exact: true })).toBeVisible();
   await shot(page, "dashboard-subjects", P);
+
+  // Import a whole wiki folder (a knowledge base an agent compiled), subfolders included: only its pages are used.
+  const vault = path.join(process.cwd(), "test-results", `wiki-${P}`, "Docker knowledge base");
+  rmSync(path.dirname(vault), { recursive: true, force: true });
+  const [intro, running] = NOTES.replace(/^# Containers\n/, "").split("## Running containers\n");
+  const wikiPage = (dir: string, id: string, title: string, type: string, body: string) => {
+    mkdirSync(path.join(vault, dir), { recursive: true });
+    writeFileSync(path.join(vault, dir, `${id}.md`), `---\nid: ${id}\ntitle: ${title}\ntype: ${type}\n---\n# ${title}\n\n${body}\n`);
+  };
+  wikiPage("wiki", "index", "Index", "index", "- [[docker]]");
+  wikiPage("wiki/topics", "docker", "Docker", "topic", "- [[containers]]\n- [[running-containers]]");
+  wikiPage("wiki/concepts", "containers", "Containers", "concept", `## Summary\n\n${intro} [SRC-001](../../raw/notes.md)`);
+  wikiPage("wiki/guides", "running-containers", "Running containers", "guide", `## Steps\n\n${running}\n\n## Related knowledge\n\n- [[containers]]`);
+  wikiPage("raw", "notes", "Raw notes", "note", "Raw notes are evidence, not pages to learn.");
+  await page.goto("/app/topics/new");
+  await page.getByRole("button", { name: /DevOps/ }).click();
+  await page.getByLabel(/Name this quest/).fill("Docker wiki");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: /Import a wiki folder/ }).click();
+  await page.locator("input#wiki").setInputFiles(vault);
+  await expect(page.getByText("4 pages")).toBeVisible(); // index, topic, concept, guide; raw/ is left out
+  await shot(page, "wizard-wiki", P);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: /Build my knowledge map/ }).click();
+  await expect(page.getByRole("heading", { name: "Your knowledge map is ready" })).toBeVisible({ timeout: 60_000 });
+  const fromWiki = await db.topic.findFirstOrThrow({ where: { title: "Docker wiki", user: { email } } });
+  expect(fromWiki.sourceName).toBe("Docker knowledge base.wiki.json");
+  const passages = await db.chunk.findMany({ where: { topicId: fromWiki.id } });
+  expect(passages.map((c) => c.text).join(" ")).toContain("A container packages an application");
+  expect(passages.map((c) => c.text).join(" ")).not.toMatch(/SRC-001|Raw notes are evidence|\[\[/);
+  rmSync(path.dirname(vault), { recursive: true, force: true });
   await page.goto("/app/inbox");
   await shot(page, "inbox", P);
 

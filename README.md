@@ -61,6 +61,8 @@ small: each one has its own knowledge map, skill check and plan.
 
 - Upload a whole book and QPrep splits it into chapter-sized quests in one subject. Only the first is built; the
   rest wait as "Not started" and cost nothing until you start them.
+- Or import a whole **wiki folder** (a knowledge base an AI agent compiled from your notes, subfolders and all).
+  Its pages are taught in topic order, like a book's chapters; a long concept page becomes several chapters.
 - Type a name that holds several topics ("Docker and AWS") and the wizard offers to make them separate quests.
 
 ## How it works

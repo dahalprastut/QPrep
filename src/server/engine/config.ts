@@ -36,7 +36,12 @@ export const CFG = {
   notify: { minGapMin: 180, slots: [[420, 600], [660, 840], [900, 1080], [1080, 1260]] as [number, number][] },
   streak: { freezeEvery: 7, maxFreezes: 2 },
   // A quest should be one chapter-sized piece of work. Bigger material is split into several quests in one subject.
-  ingest: { maxWordsPerQuest: 8000, minTailWords: 600, extractWindowChars: 22000 },
+  ingest: {
+    maxWordsPerQuest: 8000, minTailWords: 600, extractWindowChars: 22000,
+    // Imported wiki folders: short pages of one topic share a chapter up to wikiChapterWords; a page longer than
+    // wikiMaxChapterWords is split into several chapters (it then still fits in one extraction window).
+    wikiChapterWords: 1500, wikiMaxChapterWords: 2500, wikiMaxWords: 400_000,
+  },
 } as const;
 
 export type Rating = 1 | 2 | 3 | 4; // Again, Hard, Good, Easy

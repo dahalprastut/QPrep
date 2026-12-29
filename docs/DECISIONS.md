@@ -123,6 +123,27 @@ technique to use: choosing between techniques is exactly where learners go wrong
   `CFG.ingest.extractWindowChars`, passing only the names of earlier concepts. Before this, the part of a chapter
   beyond about 4,000 words was silently ignored.
 
+## Imported wiki folders
+A learner can import a whole wiki folder: a knowledge base an AI agent compiled from their raw notes (the "LLM
+wiki" layout digitalHand writes: `wiki/{topics,concepts,entities,guides,comparisons,syntheses,sources}/*.md`,
+`index.md`, YAML frontmatter, `[[wikilinks]]`). Any folder of Markdown pages works too. It is then treated like a book.
+- **One file over the wire.** The browser reads the picked or dropped folder (subfolders included) and uploads its
+  pages bundled as `<folder>.wiki.json` through the normal signed-URL upload, so the 50 MB limit and storage rules
+  are unchanged and the server never needs a multi-file upload. Raw notes, templates, scripts, hidden folders
+  (`.meta`, `.obsidian`) and agent files (`AGENTS.md`, `CLAUDE.md`) are left out (`keepWikiPath`, `src/lib/wiki.ts`).
+- **What is taught.** Knowledge pages (concepts, entities, guides, comparisons, syntheses). Topic pages and the index
+  only give the order; source summaries, glossary and log repeat what the pages say and are skipped. Sections that
+  only point elsewhere (Related knowledge, Open questions, See also…), `[SRC-n]` citations and link syntax are removed.
+- **Order.** Topics as `index.md` lists them; in a topic, pages in the order the topic page links them (fundamentals
+  first). Pages no topic links to follow, grouped by subfolder.
+- **Chapters** (`src/server/ingestion/wiki.ts`). One page is one chapter. A page longer than
+  `CFG.ingest.wikiMaxChapterWords` (2,500) is split at its `##` sections into "part 1 of n" chapters, so a big concept
+  is taught in several units and each still fits one extraction window. Consecutive short pages of one topic share a
+  chapter up to `wikiChapterWords` (1,500), so a quest does not get a milestone per paragraph. After that the usual
+  rules apply: chapters are packed into quests of at most 8,000 words, and the rest are queued in the same subject.
+- Wikis over `wikiMaxWords` (400,000, about an 800-page book) are refused with a hint to import a subfolder. Zip
+  files of a wiki are not accepted yet; the learner unzips and picks the folder.
+
 ## Visual design: the Q design system
 - QPrep uses the shared Q design system (kept outside this repo, in `../designSystem/Q`). Its tokens are copied
   into `src/app/globals.css`, because Vercel builds only this repo. The app's own names (`--bg`, `--card`,

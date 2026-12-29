@@ -7,6 +7,8 @@ import { keyTerms, slug, mockKeyPoints, type ChunkIn, type ExtractedConcept } fr
 import { DEMO_BOOK } from "../llm/demo";
 import { getObject, putObject, deleteObjects, keys } from "../storage";
 import { readDocument, structure, chunk, groupChapters, groupTitle, windowsOf, type Chapter, type Line } from "./parse";
+import { wikiChapters } from "./wiki";
+import { isWikiName, parseWikiBundle } from "@/lib/wiki";
 
 /**
  * Book → chunks → concepts with prerequisites and key points → milestones → question bank.
@@ -87,6 +89,11 @@ async function readChapters(topic: Topic): Promise<{ chapters: Chapter[]; fromPa
   const buf = topic.sourceKey ? await getObject(topic.sourceKey) : null;
   if (!buf) throw new Error("The uploaded material could not be found. Please create the quest again.");
   if (topic.sourceName === PART_FILE) return { chapters: (JSON.parse(buf.toString("utf8")) as { chapters: Chapter[] }).chapters, fromPart: true };
+  // A wiki folder: its pages in topic order, long pages split into several chapters (see ./wiki.ts).
+  if (isWikiName(topic.sourceName)) {
+    const { wikiChapterWords: chapterWords, wikiMaxChapterWords: maxChapterWords, wikiMaxWords: maxWords } = CFG.ingest;
+    return { chapters: wikiChapters(parseWikiBundle(buf.toString("utf8")), { chapterWords, maxChapterWords, maxWords }), fromPart: false };
+  }
   const lines: Line[] = await readDocument(buf, topic.sourceName ?? "source.txt");
   return { chapters: structure(lines, topic.title), fromPart: false };
 }
